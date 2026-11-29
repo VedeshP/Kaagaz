@@ -1,0 +1,277 @@
+# UP Widow Pension: "पति की मृत्यु उपरान्त निराश्रित महिला पेंशन योजना".
+# Rule values researched 29 Nov 2026. Sources: source_urls below (research notes kept outside the repo).
+# Field-name conventions follow common/spec.py. Extra keys are allowed by the loader.
+id: widow_pension
+name: Widow Pension (Destitute Women Pension after Husband's Death)
+name_hi: निराश्रित महिला पेंशन (पति की मृत्यु के बाद)
+state: UP
+authority: District Probation Officer (Women Welfare Dept); sanction by District Level Committee
+authority_hi: ज़िला प्रोबेशन अधिकारी (महिला कल्याण विभाग)
+department: Women Welfare Department, Uttar Pradesh
+version: 1
+description: >-
+  ₹1,000 per month, paid every three months into the widow's Aadhaar-linked bank account.
+  Apply online at sspy-up.gov.in, then give the printed form to the District Probation
+  Officer's office. The BDO (village) or SDM (town) checks the details, and the district
+  committee approves.
+portal: https://sspy-up.gov.in/HindiPages/index_h.aspx
+benefit_inr_per_month: 1000
+fee_inr: 0
+sla_days: 75            # Not a notified limit. Demo estimate: 15 (BDO/SDM) + 30 (district committee) + 30 (PFMS)
+sla_verified: false
+issues_certificate: null
+prerequisites: [income_certificate]
+source_urls:
+  - https://saharanpur.nic.in/scheme/destitute-widow-pension-scheme/
+  - https://navbharatlive.com/uttar-pradesh/lucknow/up-widow-pension-scheme-42-lakh-women-cm-yogi-rhv05
+  - https://www.freepressjournal.in/uttar-pradesh/uttar-pradesh-govt-expands-widow-pension-scheme-empowering-over-40-lakh-women-financially
+  - https://www.patrika.com/sultanpur-news/online-apply-for-vidhwa-nirashrit-mahila-pension-detail-6516784/
+  - https://sarkariyojana.com/up-widow-pension-scheme/
+notes:
+  - Income limit ₹2,00,000/yr is the same for rural and urban (saharanpur.nic.in, news 2026).
+    One private site says ₹3 lakh / ₹1,500, but nothing official confirms it.
+  - The old ₹46,080 (rural) / ₹56,460 (urban) limits belong to the Social Welfare Dept old-age and
+    disability pensions. They are not used here.
+  - The "adult children able to support her" exclusion comes from 2020 reports and is not verified
+    for 2026, so it is a warning, not a hard rule.
+
+questions:
+  - key: applicant_name
+    type: string
+    ask_en: What is your full name, exactly as written on your Aadhaar card?
+    ask_hi: आपका पूरा नाम क्या है? ठीक वैसा ही बताइए जैसा आधार कार्ड पर लिखा है।
+  - key: dob
+    type: date
+    ask_en: What is your date of birth?
+    ask_hi: आपकी जन्म तिथि क्या है?
+  - key: age
+    type: integer
+    ask_en: How old are you?
+    ask_hi: आपकी उम्र कितने साल है?
+  - key: husband_name
+    type: string
+    ask_en: What was your late husband's name?
+    ask_hi: आपके स्वर्गीय पति का नाम क्या था?
+  - key: husband_death_date
+    type: date
+    ask_en: On what date did your husband pass away? An approximate date is fine.
+    ask_hi: पति का देहांत किस तारीख को हुआ था? अंदाज़े से भी बता सकती हैं।
+  - key: remarried
+    type: boolean
+    ask_en: Have you married again after your husband's death?
+    ask_hi: क्या पति के जाने के बाद आपने दूसरी शादी की है?
+  - key: other_pension
+    type: boolean
+    ask_en: Do you already get any other pension, such as old-age pension, disability pension or a government job pension?
+    ask_hi: क्या आपको पहले से कोई और पेंशन मिलती है? जैसे वृद्धावस्था पेंशन, दिव्यांग पेंशन या सरकारी नौकरी की पेंशन?
+  - key: district
+    type: string
+    ask_en: Which district do you live in?
+    ask_hi: आप किस ज़िले में रहती हैं?
+  - key: area_type
+    type: choice
+    options: [rural, urban]
+    ask_en: Do you live in a village or in a town/city?
+    ask_hi: आप गाँव में रहती हैं या शहर/कस्बे में?
+  - key: annual_income
+    type: number
+    ask_en: Adding up everyone in the family, how much does the family earn in a whole year, in rupees?
+    ask_hi: घर के सब लोगों की कमाई जोड़कर पूरे साल में कुल कितने रुपये आते हैं?
+  - key: has_income_certificate
+    type: boolean
+    ask_en: Do you have an income certificate from the tehsil?
+    ask_hi: क्या आपके पास तहसील से बना आय प्रमाण पत्र है?
+  - key: children_count
+    type: integer
+    required: false
+    ask_en: How many children do you have?
+    ask_hi: आपके कितने बच्चे हैं?
+  - key: adult_children_support
+    type: boolean
+    required: false
+    ask_en: Do any grown-up children support you with money for food and other needs?
+    ask_hi: क्या कोई बड़ा बेटा या बेटी आपका खर्चा उठाते हैं?
+  - key: bank_account_aadhaar_linked
+    type: boolean
+    ask_en: Do you have a bank account in your own name that is linked to your Aadhaar?
+    ask_hi: क्या आपके नाम पर बैंक खाता है, जो आधार से जुड़ा हो?
+  - key: mobile
+    type: string
+    ask_en: Which mobile number should the updates go to?
+    ask_hi: जानकारी किस मोबाइल नंबर पर भेजें?
+
+required_docs:
+  - id: photo
+    name_en: Recent passport-size photo
+    name_hi: हाल की पासपोर्ट साइज़ फ़ोटो
+    fields: []
+  - id: aadhaar
+    name_en: Aadhaar card (ID proof)
+    name_hi: आधार कार्ड (पहचान पत्र)
+    fields: [name, name_hi, dob, gender, relation, address, state, pin, id_number]
+  - id: age_proof
+    name_en: Age proof, such as Aadhaar, a birth certificate or a school certificate
+    name_hi: उम्र का सबूत, जैसे आधार, जन्म प्रमाण पत्र या स्कूल का प्रमाण पत्र
+    one_of: [aadhaar, birth_certificate, school_certificate]
+    fields: [dob]
+  - id: ration_card
+    name_en: Ration card (copy)
+    name_hi: राशन कार्ड (फ़ोटोकॉपी)
+    optional: true
+    fields: [card_number, card_type, head_name, head_name_hi, members, address]
+  - id: income_certificate
+    name_en: Income certificate issued by the Tehsil
+    name_hi: तहसील से बना आय प्रमाण पत्र
+    verify_via: incer
+    fields: [name, certificate_number, annual_income, issue_date, issuing_authority]
+  - id: death_certificate
+    name_en: Husband's death certificate
+    name_hi: पति का मृत्यु प्रमाण पत्र
+    verify_via: dtcer
+    fields: [deceased_name, deceased_name_hi, date_of_death, place_of_death, spouse_name, registration_number, issue_date]
+  - id: bank_passbook
+    name_en: Bank passbook, first page (account in the applicant's own name)
+    name_hi: बैंक पासबुक का पहला पन्ना (खाता आवेदिका के अपने नाम पर)
+    fields: [account_holder, account_number, ifsc, bank_name]
+
+checks:
+  - type: field_present
+    fields: [income_certificate.certificate_number]
+    severity: error
+    blocks_on_prerequisite: income_certificate
+    fix_en: >-
+      You need an income certificate before you can apply for the widow pension. I can help you
+      apply for it right now, with the same documents. Once it is issued, we will finish the pension form.
+    fix_hi: >-
+      विधवा पेंशन के आवेदन से पहले आय प्रमाण पत्र ज़रूरी है। चलिए, अभी इन्हीं कागज़ों से उसका
+      आवेदन कर देते हैं। प्रमाण पत्र बनते ही पेंशन का फ़ॉर्म पूरा करेंगे।
+  - type: name_match
+    docs: [answers.applicant_name, aadhaar.name]
+    threshold: 90
+    severity: error
+    fix_en: The name you said does not match your Aadhaar card. Use the exact spelling on the Aadhaar card.
+    fix_hi: आपका बताया नाम आधार कार्ड से मेल नहीं खाता। आवेदन में वही नाम लिखें जो आधार पर छपा है।
+  - type: name_match
+    docs: [aadhaar.name, income_certificate.name]
+    threshold: 85
+    severity: error
+    allow_initials: true
+    fix_en: The name on your income certificate is different from your Aadhaar. Get the income certificate corrected at the tehsil first.
+    fix_hi: आय प्रमाण पत्र पर नाम आधार से अलग है। पहले तहसील से आय प्रमाण पत्र में नाम ठीक करवाइए।
+  - type: name_match
+    docs: [answers.husband_name, death_certificate.deceased_name]
+    threshold: 80
+    severity: error
+    allow_initials: true
+    fix_en: The husband's name on the death certificate does not match the name you told me. Check the certificate, or get it corrected from the registrar (gram panchayat or nagar palika).
+    fix_hi: मृत्यु प्रमाण पत्र पर पति का नाम आपके बताए नाम से मेल नहीं खाता। प्रमाण पत्र दोबारा देखिए, या ग्राम पंचायत / नगर पालिका से उसे ठीक करवाइए।
+  - type: name_match
+    docs: [aadhaar.name, death_certificate.spouse_name]
+    threshold: 80
+    severity: warning
+    allow_initials: true
+    fix_en: Your name on the husband's death certificate is spelled differently from your Aadhaar. Keep an affidavit ready that says both names are yours.
+    fix_hi: पति के मृत्यु प्रमाण पत्र पर आपका नाम आधार से अलग लिखा है। एक शपथ पत्र तैयार रखिए कि दोनों नाम आपके ही हैं।
+  - type: name_match
+    docs: [aadhaar.name, bank_passbook.account_holder]
+    threshold: 85
+    severity: error
+    fix_en: The bank account must be in your own name, spelled the same as on Aadhaar. Pension money is paid only to an Aadhaar-linked account.
+    fix_hi: बैंक खाता आपके अपने नाम पर होना चाहिए, और नाम आधार जैसा ही लिखा हो। पेंशन का पैसा सिर्फ़ आधार से जुड़े खाते में आता है।
+  - type: address_match
+    docs: [aadhaar.address, ration_card.address]
+    threshold: 75
+    severity: warning
+    fix_en: Your Aadhaar and ration card addresses differ. The BDO/SDM team checks the address, so use your current address and keep proof ready.
+    fix_hi: आधार और राशन कार्ड पर पता अलग है। बीडीओ/एसडीएम की टीम पते की जाँच करती है, इसलिए अभी का पता लिखिए और उसका सबूत साथ रखिए।
+  - type: field_equals
+    fields: [answers.bank_account_aadhaar_linked]
+    value: true
+    severity: warning
+    fix_en: Link your bank account to Aadhaar at your bank branch (ask for Aadhaar seeding / NPCI mapping). Without it the pension cannot be paid.
+    fix_hi: अपनी बैंक शाखा जाकर खाते को आधार से जुड़वाइए (आधार सीडिंग)। इसके बिना पेंशन का पैसा नहीं आएगा।
+  - type: field_present
+    fields: [aadhaar.dob, death_certificate.date_of_death, bank_passbook.account_number, bank_passbook.ifsc, answers.mobile]
+    severity: error
+    fix_en: Some required details are missing or could not be read from the photo. Please tell me, or take a clearer photo.
+    fix_hi: कुछ ज़रूरी जानकारी छूट गई है या फ़ोटो से पढ़ी नहीं जा सकी। बताइए, या साफ़ फ़ोटो दोबारा लीजिए।
+
+  - type: dob_match
+    fields: [answers.dob, aadhaar.dob]
+    severity: error
+    fix_en: The date of birth you said is different from your Aadhaar. Use the Aadhaar date.
+    fix_hi: आपकी बताई जन्म तिथि आधार से अलग है। आवेदन में आधार वाली तिथि लिखें।
+  - type: value_range
+    field: answers.annual_income
+    compare_to: income_certificate.annual_income
+    tolerance_pct: 20
+    severity: warning
+    fix_en: The income you told me differs from your income certificate. The form must show the certificate amount.
+    fix_hi: आपकी बताई कमाई आय प्रमाण पत्र से अलग है। फ़ॉर्म में वही रकम लिखी जाएगी जो प्रमाण पत्र में है।
+  - type: doc_recency
+    field: income_certificate.issue_date
+    max_age_days: 365
+    severity: warning
+    fix_en: Your income certificate is more than a year old. Get a new one from the tehsil to be safe.
+    fix_hi: आपका आय प्रमाण पत्र एक साल से पुराना है। सुरक्षित रहने के लिए तहसील से नया बनवा लीजिए।
+
+eligibility:
+  - field: age
+    op: ">="
+    value: 18
+    message_en: You must be at least 18 years old for this pension.
+    message_hi: इस पेंशन के लिए उम्र कम से कम 18 साल होनी चाहिए।
+  - field: annual_income
+    op: "<"
+    value: 200000
+    message_en: Family income must be below ₹2,00,000 a year (same limit for villages and towns). Your stated income is above this.
+    message_hi: परिवार की सालाना कमाई ₹2,00,000 से कम होनी चाहिए (गाँव और शहर दोनों के लिए यही सीमा है)। आपकी बताई कमाई इससे ज़्यादा है।
+  - field: income_certificate.annual_income
+    op: "<"
+    value: 200000
+    message_en: The income on your income certificate is ₹2,00,000 or more a year, so you are not eligible.
+    message_hi: आपके आय प्रमाण पत्र में कमाई ₹2,00,000 या उससे ज़्यादा है, इसलिए यह पेंशन नहीं मिल सकती।
+  - field: remarried
+    op: "=="
+    value: false
+    message_en: This pension is not given after remarriage.
+    message_hi: दूसरी शादी के बाद यह पेंशन नहीं मिलती।
+  - field: other_pension
+    op: "=="
+    value: false
+    message_en: You cannot get this pension together with another government pension, such as old-age pension.
+    message_hi: किसी दूसरी सरकारी पेंशन (जैसे वृद्धावस्था पेंशन) के साथ यह पेंशन नहीं मिलती।
+  - field: aadhaar.state
+    op: in
+    value: [Uttar Pradesh, उत्तर प्रदेश, UP]
+    message_en: You must be a permanent resident of Uttar Pradesh.
+    message_hi: आपको उत्तर प्रदेश का स्थायी निवासी होना चाहिए।
+  - field: adult_children_support
+    op: "=="
+    value: false
+    severity: warning
+    verified: false
+    message_en: Older rules leave out widows whose grown-up children support them. The officer may ask about this.
+    message_hi: पुराने नियमों में, जिन विधवाओं का खर्चा बड़े बच्चे उठाते हैं, उन्हें यह पेंशन नहीं मिलती थी। अधिकारी इस बारे में पूछ सकते हैं।
+
+form_fields:
+  - {key: applicant_name, label_en: Applicant name, label_hi: आवेदिका का नाम, source: doc:aadhaar.name}
+  - {key: applicant_name_hi, label_en: Applicant name (Hindi), label_hi: आवेदिका का नाम (हिंदी), source: doc:aadhaar.name_hi}
+  - {key: husband_name, label_en: Late husband's name, label_hi: स्व. पति का नाम, source: doc:death_certificate.deceased_name}
+  - {key: husband_death_date, label_en: Date of husband's death, label_hi: पति की मृत्यु की तिथि, source: doc:death_certificate.date_of_death}
+  - {key: death_cert_no, label_en: Death certificate reg. no., label_hi: मृत्यु प्रमाण पत्र पंजीकरण सं., source: doc:death_certificate.registration_number}
+  - {key: dob, label_en: Date of birth, label_hi: जन्म तिथि, source: doc:aadhaar.dob}
+  - {key: age, label_en: Age, label_hi: आयु, source: answer}
+  - {key: district, label_en: District, label_hi: ज़िला, source: answer}
+  - {key: area_type, label_en: Rural / Urban, label_hi: ग्रामीण / शहरी, source: answer}
+  - {key: address, label_en: Address, label_hi: पता, source: doc:aadhaar.address}
+  - {key: id_number_masked, label_en: Aadhaar no. (masked), label_hi: आधार संख्या (छिपी हुई), source: doc:aadhaar.id_number}
+  - {key: annual_income, label_en: Annual family income (₹), label_hi: परिवार की वार्षिक आय (₹), source: doc:income_certificate.annual_income}
+  - {key: income_cert_no, label_en: Income certificate no., label_hi: आय प्रमाण पत्र संख्या, source: doc:income_certificate.certificate_number}
+  - {key: children_count, label_en: Number of children, label_hi: बच्चों की संख्या, source: answer}
+  - {key: adult_children_support, label_en: "Adult children able to support?", label_hi: "क्या बालिग बच्चे भरण-पोषण में सक्षम हैं?", source: answer}
+  - {key: remarried, label_en: "Remarried?", label_hi: "पुनर्विवाह किया?", source: answer}
+  - {key: other_pension, label_en: "Receiving other pension?", label_hi: "अन्य पेंशन मिल रही है?", source: answer}
+  - {key: bank_account, label_en: Bank account no., label_hi: बैंक खाता संख्या, source: doc:bank_passbook.account_number}
+  - {key: ifsc, label_en: IFSC, label_hi: आईएफ़एससी कोड, source: doc:bank_passbook.ifsc}
+  - {key: mobile, label_en: Mobile number, label_hi: मोबाइल नंबर, source: answer}

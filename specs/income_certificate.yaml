@@ -1,0 +1,247 @@
+# UP Income Certificate (आय प्रमाण पत्र). Rule values researched 29 Nov 2026.
+# Sources: source_urls below (research notes kept outside the repo).
+# Field-name conventions follow common/spec.py (name_en/name_hi, message_en/message_hi).
+# Extra keys (state, source_urls, form_fields, extra_checks, notes) are allowed by the loader.
+# Field refs: "<doc_id>.<field>" or "answers.<key>". For a one_of group (income_proof), the
+# group id refers to whichever member doc was supplied. Both members use the same field names.
+id: income_certificate
+name: Income Certificate
+name_hi: आय प्रमाण पत्र
+state: UP
+authority: Tehsildar
+authority_hi: तहसीलदार
+department: Revenue Department, Uttar Pradesh
+version: 2
+description: >-
+  Certifies the annual family income of a resident of Uttar Pradesh. Apply online at
+  e-District / e-Sathi or at a Jan Seva Kendra (CSC). The Lekhpal checks the details and
+  the Tehsildar issues the certificate.
+portal: https://edistrict.up.gov.in/edistrictup/
+sla_days: 15            # Janhit Guarantee limit for general applicants (7 days for students)
+sla_days_student: 7
+fee_inr: 20             # Kannauj district service page. CSCs may add a service charge.
+issues_certificate: incer   # API Setu e-District UP doctype (/incer/certificate)
+prerequisites: []
+appeal:
+  within_days: 30
+  to: First Appeal Officer (usually SDM), under UP Janhit Guarantee Adhiniyam 2011 s.6
+source_urls:
+  - https://kannauj.nic.in/?p=20617
+  - https://www.indiacode.nic.in/bitstream/123456789/19960/1/english2011.pdf
+  - https://www.patrika.com/gonda-news/rule-for-report-on-caste-and-residence-certificate-3061597
+  - https://gbnagar.nic.in/?p=2855
+  - https://www.citizennest.com/guide/up-income-certificate-apply-online
+  - https://apisetu.gov.in/api_specification_v8/edistrictup.yaml
+notes:
+  - Fee and validity are not confirmed on the live portal. See rules_research.md.
+
+questions:
+  - key: applicant_name
+    type: string
+    ask_en: What is your full name, exactly as written on your Aadhaar card?
+    ask_hi: आपका पूरा नाम क्या है? ठीक वैसा ही बताइए जैसा आधार कार्ड पर लिखा है।
+  - key: father_or_husband_name
+    type: string
+    ask_en: What is your father's name? (Married women may give the husband's name.)
+    ask_hi: आपके पिता का नाम क्या है? (शादीशुदा महिलाएँ पति का नाम बता सकती हैं।)
+  - key: mother_name
+    type: string
+    required: false
+    ask_en: What is your mother's name?
+    ask_hi: आपकी माँ का नाम क्या है?
+  - key: gender
+    type: choice
+    options: [male, female, transgender]
+    ask_en: Are you male, female or transgender?
+    ask_hi: आप पुरुष हैं, महिला हैं या ट्रांसजेंडर?
+  - key: dob
+    type: date
+    ask_en: What is your date of birth?
+    ask_hi: आपकी जन्म तिथि क्या है? (दिन, महीना, साल)
+  - key: district
+    type: string
+    ask_en: Which district do you live in?
+    ask_hi: आप किस ज़िले में रहते हैं?
+  - key: tehsil
+    type: string
+    ask_en: Which tehsil?
+    ask_hi: कौन सी तहसील?
+  - key: area_type
+    type: choice
+    options: [rural, urban]
+    ask_en: Do you live in a village or in a town/city?
+    ask_hi: आप गाँव में रहते हैं या शहर/कस्बे में?
+  - key: address_line
+    type: string
+    ask_en: Tell me your house number and village or mohalla.
+    ask_hi: अपना मकान नंबर और गाँव या मोहल्ले का नाम बताइए।
+  - key: pin
+    type: string
+    required: false
+    ask_en: What is your PIN code?
+    ask_hi: आपका पिन कोड क्या है?
+  - key: years_at_address
+    type: integer
+    required: false
+    ask_en: How many years have you lived at this address?
+    ask_hi: आप इस पते पर कितने साल से रह रहे हैं?
+  - key: income_source
+    type: choice
+    options: [agriculture, salary, business, labour, pension, other]
+    ask_en: What is the main source of your family's income? Farming, job, business, labour, pension or something else?
+    ask_hi: घर की कमाई मुख्य रूप से कहाँ से होती है? खेती, नौकरी, दुकान/व्यापार, मज़दूरी, पेंशन या कुछ और?
+  - key: annual_income
+    type: number
+    ask_en: Adding up everyone in the family, how much do you earn in a whole year, in rupees?
+    ask_hi: घर के सब लोगों की कमाई जोड़कर पूरे साल में कुल कितने रुपये आते हैं?
+  - key: purpose
+    type: choice
+    options: [scholarship, pension, scheme, admission, job, other]
+    ask_en: Why do you need the income certificate? For example scholarship, pension or a government scheme.
+    ask_hi: आय प्रमाण पत्र किस काम के लिए चाहिए? जैसे छात्रवृत्ति, पेंशन या कोई सरकारी योजना।
+  - key: mobile
+    type: string
+    ask_en: Which mobile number should the updates and OTP go to?
+    ask_hi: जानकारी और OTP किस मोबाइल नंबर पर भेजें?
+
+required_docs:
+  - id: aadhaar
+    name_en: Aadhaar card (or other photo ID)
+    name_hi: आधार कार्ड (या कोई और फ़ोटो पहचान पत्र)
+    fields: [name, name_hi, dob, gender, relation, address, state, pin, id_number]
+  - id: ration_card
+    name_en: Ration card (copy)
+    name_hi: राशन कार्ड (फ़ोटोकॉपी)
+    fields: [card_number, card_type, head_name, head_name_hi, members, address]
+  - id: income_proof
+    name_en: Income proof, either a recent salary slip or a signed self-declaration of income
+    name_hi: आय का सबूत, जैसे हाल की वेतन पर्ची या आय का स्व-घोषणा पत्र
+    one_of: [salary_slip, self_declaration]
+    fields: [name, annual_income, date]
+  - id: salary_slip
+    name_en: Salary slip (latest month)
+    name_hi: वेतन पर्ची (पिछले महीने की)
+    optional: true
+    fields: [name, employer, pay_month, date, gross_monthly, net_monthly, annual_income]
+  - id: self_declaration
+    name_en: Self-declaration of income (signed)
+    name_hi: आय का स्व-घोषणा पत्र (हस्ताक्षर सहित)
+    optional: true
+    fields: [name, name_hi, relation, address, annual_income, income_sources, date, place]
+  - id: photo
+    name_en: Passport-size photo
+    name_hi: पासपोर्ट साइज़ फ़ोटो
+    optional: true
+    fields: []
+
+checks:
+  - type: name_match
+    docs: [answers.applicant_name, aadhaar.name]
+    threshold: 90
+    severity: error
+    fix_en: The name you said does not match your Aadhaar card. The application must use the exact spelling on the Aadhaar card.
+    fix_hi: आपका बताया नाम आधार कार्ड से मेल नहीं खाता। आवेदन में वही नाम लिखें जो आधार पर छपा है।
+  - type: name_match
+    docs: [aadhaar.name, ration_card.head_name]
+    threshold: 85
+    severity: warning
+    match_any_member: true   # applicant may be any member listed on the ration card, not only the head
+    allow_initials: true     # "रमेश के. वर्मा" ~ "रमेश कुमार वर्मा" is a warning, not a hard error
+    fix_en: >-
+      Your name on the ration card ("{b}") is not the same as on your Aadhaar ("{a}"). The Lekhpal
+      may send the application back. For now, attach a notarised affidavit saying both names are
+      yours ("one and the same person"). Later, get the ration card corrected at the supply office
+      or a Jan Seva Kendra.
+    fix_hi: >-
+      राशन कार्ड पर आपका नाम ("{b}") आधार ("{a}") से अलग लिखा है। इस वजह से लेखपाल आवेदन लौटा
+      सकता है। अभी के लिए एक शपथ पत्र (एफ़िडेविट) लगा दीजिए, जिसमें लिखा हो कि दोनों नाम आपके ही हैं।
+      बाद में पूर्ति कार्यालय या जन सेवा केंद्र जाकर राशन कार्ड में नाम ठीक करवा लीजिए।
+  - type: name_match
+    docs: [aadhaar.name, income_proof.name]
+    threshold: 85
+    severity: warning
+    allow_initials: true
+    fix_en: The name on your income proof is different from your Aadhaar. Get a slip or declaration with the same name as on Aadhaar.
+    fix_hi: आय के कागज़ पर नाम आधार से अलग है। ऐसी वेतन पर्ची या घोषणा पत्र लगाइए जिस पर नाम आधार जैसा ही हो।
+  - type: address_match
+    docs: [aadhaar.address, ration_card.address]
+    threshold: 75
+    severity: warning
+    fix_en: >-
+      Your Aadhaar and ration card show different addresses. The Lekhpal checks the address in
+      person, so apply with your current address and keep proof ready (a recent electricity bill or
+      rent agreement). Also get the ration card address updated.
+    fix_hi: >-
+      आधार और राशन कार्ड पर पता अलग-अलग है। लेखपाल पते की जाँच करने खुद आते हैं, इसलिए आवेदन में
+      अभी का पता लिखिए और उसका सबूत (जैसे हाल का बिजली बिल या किरायानामा) साथ रखिए। राशन कार्ड
+      में भी नया पता दर्ज करवा लीजिए।
+  - type: address_match
+    docs: [answers.address_line, aadhaar.address]
+    threshold: 70
+    severity: warning
+    fix_en: The address you told us differs from your Aadhaar. Use the address where you live now, and keep proof of it.
+    fix_hi: आपका बताया पता आधार से अलग है। जहाँ अभी रहते हैं वही पता लिखिए और उसका सबूत साथ रखिए।
+  - type: field_present
+    fields: [aadhaar.name, aadhaar.dob, aadhaar.address, ration_card.address, income_proof.annual_income, answers.annual_income, answers.mobile]
+    severity: error
+    fix_en: Some required details are missing or could not be read from the photo. Please tell me, or take a clearer photo.
+    fix_hi: कुछ ज़रूरी जानकारी छूट गई है या फ़ोटो से पढ़ी नहीं जा सकी। बताइए, या साफ़ फ़ोटो दोबारा लीजिए।
+
+  - type: dob_match
+    fields: [answers.dob, aadhaar.dob]
+    severity: error
+    fix_en: The date of birth you said is different from the one on your Aadhaar. Use the Aadhaar date.
+    fix_hi: आपकी बताई जन्म तिथि आधार से अलग है। आवेदन में आधार वाली तिथि लिखें।
+  - type: doc_recency
+    field: income_proof.date
+    max_age_days: 90
+    severity: warning
+    fix_en: >-
+      Your income proof is more than 3 months old ({date}). Attach last month's salary slip, or sign
+      a fresh self-declaration of income.
+    fix_hi: >-
+      आपका आय का कागज़ 3 महीने से पुराना है ({date})। पिछले महीने की वेतन पर्ची लगाइए, या आय का
+      नया स्व-घोषणा पत्र भरकर हस्ताक्षर कीजिए।
+  - type: value_range
+    field: answers.annual_income
+    compare_to: income_proof.annual_income
+    tolerance_pct: 20
+    severity: warning
+    fix_en: >-
+      The yearly income you told us (₹{a}) does not match your document (₹{b}). The Lekhpal will
+      compare them. Give the correct figure, or a document that shows it.
+    fix_hi: >-
+      आपकी बताई सालाना कमाई (₹{a}) कागज़ में लिखी कमाई (₹{b}) से मेल नहीं खाती। लेखपाल दोनों को
+      मिलाकर देखेंगे। सही रकम बताइए, या ऐसा कागज़ लगाइए जिसमें वही रकम हो।
+
+eligibility:
+  - field: annual_income
+    op: ">="
+    value: 0
+    message_en: Annual income must be zero or more.
+    message_hi: सालाना कमाई शून्य या उससे ज़्यादा होनी चाहिए।
+  - field: aadhaar.state
+    op: in
+    value: [Uttar Pradesh, उत्तर प्रदेश, UP]
+    message_en: The income certificate is issued only to people living in Uttar Pradesh. Your address must be in UP.
+    message_hi: यह प्रमाण पत्र सिर्फ़ उत्तर प्रदेश में रहने वालों को मिलता है। आपका पता यूपी का होना चाहिए।
+
+form_fields:
+  - {key: applicant_name, label_en: Applicant name, label_hi: आवेदक का नाम, source: doc:aadhaar.name}
+  - {key: applicant_name_hi, label_en: Applicant name (Hindi), label_hi: आवेदक का नाम (हिंदी), source: doc:aadhaar.name_hi}
+  - {key: father_or_husband_name, label_en: Father's / husband's name, label_hi: पिता / पति का नाम, source: answer}
+  - {key: mother_name, label_en: Mother's name, label_hi: माता का नाम, source: answer}
+  - {key: gender, label_en: Gender, label_hi: लिंग, source: answer}
+  - {key: dob, label_en: Date of birth, label_hi: जन्म तिथि, source: doc:aadhaar.dob}
+  - {key: mobile, label_en: Mobile number, label_hi: मोबाइल नंबर, source: answer}
+  - {key: district, label_en: District, label_hi: ज़िला, source: answer}
+  - {key: tehsil, label_en: Tehsil, label_hi: तहसील, source: answer}
+  - {key: area_type, label_en: Rural / Urban, label_hi: ग्रामीण / शहरी, source: answer}
+  - {key: address_line, label_en: House no. / village / mohalla, label_hi: मकान नं. / गाँव / मोहल्ला, source: answer}
+  - {key: pin, label_en: PIN code, label_hi: पिन कोड, source: answer}
+  - {key: id_number_masked, label_en: Aadhaar no. (masked), label_hi: आधार संख्या (छिपी हुई), source: doc:aadhaar.id_number}
+  - {key: ration_card_no, label_en: Ration card no., label_hi: राशन कार्ड संख्या, source: doc:ration_card.card_number}
+  - {key: income_source, label_en: Main source of income, label_hi: आय का मुख्य स्रोत, source: answer}
+  - {key: annual_income, label_en: Total annual family income (₹), label_hi: परिवार की कुल वार्षिक आय (₹), source: answer}
+  - {key: purpose, label_en: Purpose, label_hi: प्रयोजन, source: answer}
+  - {key: income_proof_type, label_en: Income proof attached, label_hi: संलग्न आय प्रमाण, source: doc:income_proof.type}

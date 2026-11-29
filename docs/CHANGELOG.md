@@ -2,6 +2,35 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Phase 1 — Rule spec + rules engine + gov platform core] — 2026-11-29 IST
+### Added
+- `common/spec.py`: Pydantic `RuleSpec` (questions, required docs with `one_of`, checks, eligibility,
+  prerequisites, form fields). Accepts the master-plan aliases (`name_en`, `choices`, `refs`,
+  `max_age_months`, `block`/`warn`) and validates required keys per check type.
+- `common/text.py`: Devanagari→Latin transliteration (final-schwa deletion, initials like "के."),
+  spelling folding, honorific removal, PIN extraction. `common/masking.py`: ID/account number masking.
+- `rules/engine.py`: deterministic checks `name_match` (cross-script + initials), `address_match`
+  (different PIN = error), `dob_match` (year-only = warning), `field_present`, `field_equals`,
+  `doc_recency`, `value_range`; eligibility; prerequisites; issues sorted by priority.
+- `rules/services.py`: `next_questions`, `required_documents`, `resolve_prerequisites` (cycle-safe).
+- `specs/income_certificate.yaml`, `specs/widow_pension.yaml` (researched, with source URLs), `specs/SCHEMA.md`.
+- `govapi/` (FastAPI + SQLite): spec registry with validate / versions / draft→publish→unpublish /
+  YAML view; applications with status history, officer decisions and certificate issue on approval;
+  analytics (top precheck failures with share %, officer rejections).
+- Mocks on real contracts: API Setu e-District UP pull (spec-file and live path layouts, real error
+  codes), SARAL/UMANG service list + `trackStatus` (real paths, assumed fields, labelled),
+  NIC AI strict-name-match.
+- `data/personas.json`, SPECIMEN document images + `data/documents/index.json`, Noto Sans Devanagari
+  font, `scripts/generate_documents.py` (from the research prototype).
+- Tests: 64 passing (`tests/test_rules_engine.py`, `tests/test_personas.py`, `tests/test_govapi.py`).
+### Changed
+- Specs: `extra_checks` merged into `checks` (the engine now supports every type).
+- Mock certificate PDF/XML say "Kaagaz demo / not a government system" instead of a government name.
+### Notes for teammates
+- govapi runs on **port 8010** (8000 is taken by Docker Desktop on the dev machine).
+- Seed: `income_certificate` published, `widow_pension` draft (publish it live in the demo).
+  Reset: `python -m govapi.seed`.
+
 ## [Phase 0 — Setup] — 2026-11-29 IST
 ### Added
 - Repository layout: `common/`, `rules/`, `specs/`, `govapi/` (+ `mocks/`, `static/console/`), `mcp_server/`,

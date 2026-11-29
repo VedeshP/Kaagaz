@@ -18,3 +18,40 @@ Short ADR-style log. Newest at the bottom.
 ## 2026-11-29 — Rule specs in YAML, validated by Pydantic
 - **Decision:** YAML authoring format; Pydantic `RuleSpec` validation; stored as JSON in SQLite.
 - **Reason:** readable, supports comments and Hindi; the console generates it (master plan §2 #13).
+
+## 2026-11-29 — Canonical spec field names follow the researched specs; plan names are aliases
+- **Decision:** keep `name`, `docs`/`fields`/`field`, `options`, `max_age_days`, `error`/`warning` as canonical
+  (the researched YAML specs use them) and accept the master plan §6 names as aliases.
+- **Reason:** the researched specs are richer (initials handling, member matching, prerequisite blockers);
+  aliases keep plan-style YAML from the console valid too.
+- **Rejected:** rewriting both specs to the plan's shorter schema (loses features, risk of typos).
+
+## 2026-11-29 — A transliteration match is a pass, not a warning
+- **Decision:** names that match only after Devanagari→Latin transliteration pass (no issue). Initials-only
+  differences stay a warning.
+- **Reason:** in a voice app the spoken name arrives in Devanagari while ID cards are often Latin; flagging
+  every such case would be a constant false alarm, which the plan's risk table asks to avoid.
+
+## 2026-11-29 — Different PIN code is always an address error
+- **Decision:** `address_match` raises an error when both addresses contain different 6-digit PINs, even if the
+  spec marks the check as a warning.
+- **Reason:** master plan §5.5 ("PIN differs → error"); text similarity alone can miss it.
+
+## 2026-11-29 — Services have draft/published status
+- **Decision:** uploads create versions; a new service starts as draft; `/services` returns published only
+  (the MCP server polls it). Seed publishes income_certificate and drafts widow_pension.
+- **Reason:** the live "publish" moment in the demo (UC9) needs an explicit state change.
+
+## 2026-11-29 — govapi on port 8010
+- **Decision:** default govapi port 8010.
+- **Reason:** port 8000 is held by Docker Desktop (`com.docker.backend.exe`) on the dev machine.
+
+## 2026-11-29 — e-District mock serves both path layouts
+- **Decision:** `/edistrictup/v3/<doctype>/certificate` (published OpenAPI file, used for FastMCP import) and
+  `/certificate/v3/edistrictup/<doctype>` (live API Setu server, incl. `/slcer`). Formats per doctype follow the
+  spec exactly (xml only for `btcer`), plus the labelled `json` extension.
+
+## 2026-11-29 — SARAL mock: real paths, assumed fields
+- **Decision:** mirror the real UMANG/SARAL paths; use a UMANG-style envelope (`rs/rc/rd/pd`) with assumed
+  field names, labelled `mock_shape: assumed` in every response.
+- **Reason:** the operation schemas are not readable without a subscription.

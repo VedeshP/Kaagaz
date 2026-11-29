@@ -1,0 +1,477 @@
+{
+  "_note": "Ground truth for evaluating vision extraction. All data is FICTIONAL. 'spec_doc_id' is the doc id used in specs/*.yaml (the generic Identity Card stands in for 'aadhaar').",
+  "images": [
+    {
+      "path": "p1_happy/id_card.png",
+      "persona_id": "p1_happy",
+      "doc_kind": "id_card",
+      "spec_doc_id": "aadhaar",
+      "variant": "clean",
+      "size": [
+        1300,
+        820
+      ],
+      "fields": {
+        "name": "Anil Kumar Yadav",
+        "name_hi": "अनिल कुमार यादव",
+        "dob": "1984-03-12",
+        "dob_as_printed": "12/03/1984",
+        "gender": "Male",
+        "relation": "Father: Ramsewak Yadav",
+        "relation_hi": "पिता: रामसेवक यादव",
+        "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+        "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+        "state": "Uttar Pradesh",
+        "pin": "261303",
+        "id_number": "XXXX XXXX 0001"
+      }
+    },
+    {
+      "path": "p1_happy/id_card_phone_photo.png",
+      "persona_id": "p1_happy",
+      "doc_kind": "id_card",
+      "spec_doc_id": "aadhaar",
+      "variant": "phone_photo",
+      "size": [
+        1316,
+        861
+      ],
+      "distortions": [
+        "perspective",
+        "rotation",
+        "shadow",
+        "uneven_light",
+        "gaussian_blur_1.3",
+        "noise",
+        "jpeg_q55",
+        "downscale_0.75"
+      ],
+      "fields": {
+        "name": "Anil Kumar Yadav",
+        "name_hi": "अनिल कुमार यादव",
+        "dob": "1984-03-12",
+        "dob_as_printed": "12/03/1984",
+        "gender": "Male",
+        "relation": "Father: Ramsewak Yadav",
+        "relation_hi": "पिता: रामसेवक यादव",
+        "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+        "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+        "state": "Uttar Pradesh",
+        "pin": "261303",
+        "id_number": "XXXX XXXX 0001"
+      }
+    },
+    {
+      "path": "p1_happy/ration_card.png",
+      "persona_id": "p1_happy",
+      "doc_kind": "ration_card",
+      "spec_doc_id": "ration_card",
+      "variant": "clean",
+      "size": [
+        1400,
+        1060
+      ],
+      "fields": {
+        "card_number": "RC-DEMO-0001",
+        "card_type": "PHH",
+        "head_name": "Anil Kumar Yadav",
+        "head_name_hi": "अनिल कुमार यादव",
+        "members": [
+          {
+            "name": "Anil Kumar Yadav",
+            "name_hi": "अनिल कुमार यादव",
+            "relation": "Self (Head)",
+            "age": 42
+          },
+          {
+            "name": "Kamla Devi",
+            "name_hi": "कमला देवी",
+            "relation": "Wife",
+            "age": 38
+          },
+          {
+            "name": "Suraj Yadav",
+            "name_hi": "सूरज यादव",
+            "relation": "Son",
+            "age": 16
+          },
+          {
+            "name": "Pooja Yadav",
+            "name_hi": "पूजा यादव",
+            "relation": "Daughter",
+            "age": 13
+          }
+        ],
+        "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+        "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+        "state": "Uttar Pradesh",
+        "pin": "261303"
+      }
+    },
+    {
+      "path": "p1_happy/self_declaration.png",
+      "persona_id": "p1_happy",
+      "doc_kind": "self_declaration",
+      "spec_doc_id": "self_declaration",
+      "variant": "clean",
+      "size": [
+        1240,
+        1200
+      ],
+      "fields": {
+        "type": "self_declaration",
+        "name": "Anil Kumar Yadav",
+        "name_hi": "अनिल कुमार यादव",
+        "relation": "Son of Ramsewak Yadav",
+        "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+        "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+        "annual_income": 72000,
+        "income_sources": {
+          "agriculture": 54000,
+          "labour": 18000
+        },
+        "date": "2026-11-20",
+        "place": "Sidhauli"
+      }
+    },
+    {
+      "path": "p2_name_mismatch/id_card.png",
+      "persona_id": "p2_name_mismatch",
+      "doc_kind": "id_card",
+      "spec_doc_id": "aadhaar",
+      "variant": "clean",
+      "size": [
+        1300,
+        820
+      ],
+      "fields": {
+        "name": "Ramesh Kumar Verma",
+        "name_hi": "रमेश कुमार वर्मा",
+        "dob": "1979-09-05",
+        "dob_as_printed": "05/09/1979",
+        "gender": "Male",
+        "relation": "Father: Shivprasad Verma",
+        "relation_hi": "पिता: शिवप्रसाद वर्मा",
+        "address": "House No. 7/118, Village Hariharpur Patti, Tehsil Mohanlalganj, District Lucknow, Uttar Pradesh - 226301",
+        "address_hi": "मकान नं. 7/118, ग्राम हरिहरपुर पट्टी, तहसील मोहनलालगंज, जिला लखनऊ, उत्तर प्रदेश - 226301",
+        "state": "Uttar Pradesh",
+        "pin": "226301",
+        "id_number": "XXXX XXXX 0002"
+      }
+    },
+    {
+      "path": "p2_name_mismatch/ration_card.png",
+      "persona_id": "p2_name_mismatch",
+      "doc_kind": "ration_card",
+      "spec_doc_id": "ration_card",
+      "variant": "clean",
+      "size": [
+        1400,
+        1060
+      ],
+      "fields": {
+        "card_number": "RC-DEMO-0002",
+        "card_type": "PHH",
+        "head_name": "Ramesh K. Verma",
+        "head_name_hi": "रमेश के. वर्मा",
+        "members": [
+          {
+            "name": "Ramesh K. Verma",
+            "name_hi": "रमेश के. वर्मा",
+            "relation": "Self (Head)",
+            "age": 47
+          },
+          {
+            "name": "Geeta Verma",
+            "name_hi": "गीता वर्मा",
+            "relation": "Wife",
+            "age": 44
+          },
+          {
+            "name": "Ankit Verma",
+            "name_hi": "अंकित वर्मा",
+            "relation": "Son",
+            "age": 19
+          }
+        ],
+        "address": "House No. 7/118, Village Hariharpur Patti, Tehsil Mohanlalganj, District Lucknow, Uttar Pradesh - 226301",
+        "address_hi": "मकान नं. 7/118, ग्राम हरिहरपुर पट्टी, तहसील मोहनलालगंज, जिला लखनऊ, उत्तर प्रदेश - 226301",
+        "state": "Uttar Pradesh",
+        "pin": "226301"
+      }
+    },
+    {
+      "path": "p2_name_mismatch/ration_card_phone_photo.png",
+      "persona_id": "p2_name_mismatch",
+      "doc_kind": "ration_card",
+      "spec_doc_id": "ration_card",
+      "variant": "phone_photo",
+      "size": [
+        1417,
+        1113
+      ],
+      "distortions": [
+        "perspective",
+        "rotation",
+        "shadow",
+        "uneven_light",
+        "gaussian_blur_1.3",
+        "noise",
+        "jpeg_q55",
+        "downscale_0.75"
+      ],
+      "fields": {
+        "card_number": "RC-DEMO-0002",
+        "card_type": "PHH",
+        "head_name": "Ramesh K. Verma",
+        "head_name_hi": "रमेश के. वर्मा",
+        "members": [
+          {
+            "name": "Ramesh K. Verma",
+            "name_hi": "रमेश के. वर्मा",
+            "relation": "Self (Head)",
+            "age": 47
+          },
+          {
+            "name": "Geeta Verma",
+            "name_hi": "गीता वर्मा",
+            "relation": "Wife",
+            "age": 44
+          },
+          {
+            "name": "Ankit Verma",
+            "name_hi": "अंकित वर्मा",
+            "relation": "Son",
+            "age": 19
+          }
+        ],
+        "address": "House No. 7/118, Village Hariharpur Patti, Tehsil Mohanlalganj, District Lucknow, Uttar Pradesh - 226301",
+        "address_hi": "मकान नं. 7/118, ग्राम हरिहरपुर पट्टी, तहसील मोहनलालगंज, जिला लखनऊ, उत्तर प्रदेश - 226301",
+        "state": "Uttar Pradesh",
+        "pin": "226301"
+      }
+    },
+    {
+      "path": "p2_name_mismatch/salary_slip.png",
+      "persona_id": "p2_name_mismatch",
+      "doc_kind": "salary_slip",
+      "spec_doc_id": "salary_slip",
+      "variant": "clean",
+      "size": [
+        1240,
+        1100
+      ],
+      "fields": {
+        "type": "salary_slip",
+        "name": "Ramesh Kumar Verma",
+        "name_hi": "रमेश कुमार वर्मा",
+        "employer": "Shubh Suraksha Services (Fictional)",
+        "designation": "Security Guard",
+        "pay_month": "2026-10",
+        "date": "2026-10-31",
+        "gross_monthly": 11500,
+        "net_monthly": 10453,
+        "annual_income": 138000
+      }
+    },
+    {
+      "path": "p3_address_outdated/id_card.png",
+      "persona_id": "p3_address_outdated",
+      "doc_kind": "id_card",
+      "spec_doc_id": "aadhaar",
+      "variant": "clean",
+      "size": [
+        1300,
+        820
+      ],
+      "fields": {
+        "name": "Pradeep Singh Chauhan",
+        "name_hi": "प्रदीप सिंह चौहान",
+        "dob": "1990-01-23",
+        "dob_as_printed": "23/01/1990",
+        "gender": "Male",
+        "relation": "Father: Mahendra Singh Chauhan",
+        "relation_hi": "पिता: महेंद्र सिंह चौहान",
+        "address": "House No. B-21/9, Mohalla Nai Basti, Ward 14, Tehsil Sadar, District Varanasi, Uttar Pradesh - 221002",
+        "address_hi": "मकान नं. B-21/9, मोहल्ला नई बस्ती, वार्ड 14, तहसील सदर, जिला वाराणसी, उत्तर प्रदेश - 221002",
+        "state": "Uttar Pradesh",
+        "pin": "221002",
+        "id_number": "XXXX XXXX 0003"
+      }
+    },
+    {
+      "path": "p3_address_outdated/ration_card.png",
+      "persona_id": "p3_address_outdated",
+      "doc_kind": "ration_card",
+      "spec_doc_id": "ration_card",
+      "variant": "clean",
+      "size": [
+        1400,
+        1060
+      ],
+      "fields": {
+        "card_number": "RC-DEMO-0003",
+        "card_type": "PHH",
+        "head_name": "Pradeep Singh Chauhan",
+        "head_name_hi": "प्रदीप सिंह चौहान",
+        "members": [
+          {
+            "name": "Pradeep Singh Chauhan",
+            "name_hi": "प्रदीप सिंह चौहान",
+            "relation": "Self (Head)",
+            "age": 36
+          },
+          {
+            "name": "Reena Chauhan",
+            "name_hi": "रीना चौहान",
+            "relation": "Wife",
+            "age": 33
+          },
+          {
+            "name": "Aarav Chauhan",
+            "name_hi": "आरव चौहान",
+            "relation": "Son",
+            "age": 8
+          }
+        ],
+        "address": "House No. 3, Village Belwariya Khurd, Tehsil Pindra, District Varanasi, Uttar Pradesh - 221206",
+        "address_hi": "मकान नं. 3, ग्राम बेलवरिया खुर्द, तहसील पिंडरा, जिला वाराणसी, उत्तर प्रदेश - 221206",
+        "state": "Uttar Pradesh",
+        "pin": "221206"
+      }
+    },
+    {
+      "path": "p3_address_outdated/salary_slip.png",
+      "persona_id": "p3_address_outdated",
+      "doc_kind": "salary_slip",
+      "spec_doc_id": "salary_slip",
+      "variant": "clean",
+      "size": [
+        1240,
+        1100
+      ],
+      "fields": {
+        "type": "salary_slip",
+        "name": "Pradeep Singh Chauhan",
+        "name_hi": "प्रदीप सिंह चौहान",
+        "employer": "Ganga Kirana Mart (Fictional)",
+        "designation": "Store Helper",
+        "pay_month": "2026-03",
+        "date": "2026-03-31",
+        "gross_monthly": 9000,
+        "net_monthly": 8152,
+        "annual_income": 108000
+      }
+    },
+    {
+      "path": "p4_widow_no_income_cert/id_card.png",
+      "persona_id": "p4_widow_no_income_cert",
+      "doc_kind": "id_card",
+      "spec_doc_id": "aadhaar",
+      "variant": "clean",
+      "size": [
+        1300,
+        820
+      ],
+      "fields": {
+        "name": "Shanti Devi",
+        "name_hi": "शांति देवी",
+        "dob": "1974-06-02",
+        "dob_as_printed": "02/06/1974",
+        "gender": "Female",
+        "relation": "Husband: Late Ramnaresh",
+        "relation_hi": "पति: स्व. रामनरेश",
+        "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+        "address_hi": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+        "state": "Uttar Pradesh",
+        "pin": "225001",
+        "id_number": "XXXX XXXX 0004"
+      }
+    },
+    {
+      "path": "p4_widow_no_income_cert/ration_card.png",
+      "persona_id": "p4_widow_no_income_cert",
+      "doc_kind": "ration_card",
+      "spec_doc_id": "ration_card",
+      "variant": "clean",
+      "size": [
+        1400,
+        1060
+      ],
+      "fields": {
+        "card_number": "RC-DEMO-0004",
+        "card_type": "PHH",
+        "head_name": "Shanti Devi",
+        "head_name_hi": "शांति देवी",
+        "members": [
+          {
+            "name": "Shanti Devi",
+            "name_hi": "शांति देवी",
+            "relation": "Self (Head)",
+            "age": 52
+          },
+          {
+            "name": "Soni",
+            "name_hi": "सोनी",
+            "relation": "Daughter",
+            "age": 17
+          }
+        ],
+        "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+        "address_hi": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+        "state": "Uttar Pradesh",
+        "pin": "225001"
+      }
+    },
+    {
+      "path": "p4_widow_no_income_cert/self_declaration.png",
+      "persona_id": "p4_widow_no_income_cert",
+      "doc_kind": "self_declaration",
+      "spec_doc_id": "self_declaration",
+      "variant": "clean",
+      "size": [
+        1240,
+        1200
+      ],
+      "fields": {
+        "type": "self_declaration",
+        "name": "Shanti Devi",
+        "name_hi": "शांति देवी",
+        "relation": "Wife of Ramnaresh (Late)",
+        "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+        "address_hi": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+        "annual_income": 48000,
+        "income_sources": {
+          "tailoring": 30000,
+          "agriculture": 18000
+        },
+        "date": "2026-11-25",
+        "place": "Nawabganj"
+      }
+    },
+    {
+      "path": "p4_widow_no_income_cert/death_certificate.png",
+      "persona_id": "p4_widow_no_income_cert",
+      "doc_kind": "death_certificate",
+      "spec_doc_id": "death_certificate",
+      "variant": "clean",
+      "size": [
+        1240,
+        1500
+      ],
+      "fields": {
+        "deceased_name": "Ramnaresh",
+        "deceased_name_hi": "रामनरेश",
+        "sex": "Male",
+        "date_of_death": "2025-08-14",
+        "place_of_death": "Saraiya Malik, Nawabganj, Barabanki",
+        "spouse_name": "Shanti Devi",
+        "spouse_name_hi": "शांति देवी",
+        "registration_number": "DEMO-DR-2025-0004",
+        "registration_date": "2025-08-30",
+        "issue_date": "2025-09-10",
+        "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001"
+      }
+    }
+  ]
+}
