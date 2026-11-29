@@ -1,0 +1,26 @@
+# Python >= 3.11 (developed on 3.13). Pinned to versions verified in the research prototype.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+PyYAML==6.0.4
+python-dotenv==1.2.4
+python-multipart==0.0.34
+httpx==0.29.0
+
+# Dynamic MCP server (pulls mcp 2.3.0 + httpx2)
+fastmcp==4.2.6
+
+# Rules engine
+rapidfuzz==3.14.6
+indic-transliteration==2.3.83
+
+# Documents / PDF
+pillow==13.0.0
+reportlab==5.1.2
+
+# AI services
+google-genai==3.6.1
+sarvamai==0.1.50
+
+# Tests
+pytest==9.2.0

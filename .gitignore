@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Kaagaz ---
+# Local SQLite databases
+*.db
+*.sqlite
+data/lgd/*.sqlite
+# Runtime caches and uploads (keep folder placeholders)
+data/cache/extract/*
+data/cache/tts/*
+!data/cache/**/.gitkeep
+data/uploads/
+# Generated PDFs
+data/output/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
