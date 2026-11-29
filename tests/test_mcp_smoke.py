@@ -128,6 +128,10 @@ async def _scenario(gov_url: str, mcp_url: str) -> None:
         assert not any(t.startswith("widow_pension__") for t in tools), "draft service must not have tools"
         await legacy.list_tools()  # registers the legacy session with the server
 
+        loc = (await client.call_tool("resolve_location", {"text": "मोहनलालगंज"})).structured_content
+        assert loc["subdistrict"]["name_en"] == "Mohanlalganj" and loc["district"]["name_en"] == "Lucknow"
+        assert {"resolve_location", "validate_pincode"} <= tools
+
         services = (await client.call_tool("list_services", {})).structured_content
         assert [s["id"] for s in services["services"]] == ["income_certificate"]
 

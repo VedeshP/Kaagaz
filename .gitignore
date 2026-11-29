@@ -230,6 +230,7 @@ data/lgd/*.sqlite
 # Runtime caches and uploads (keep folder placeholders)
 data/cache/extract/*
 data/cache/tts/*
+data/cache/pincode/
 !data/cache/**/.gitkeep
 data/uploads/
 # Generated PDFs

@@ -12,9 +12,10 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 | 1 Rules + gov core | Mocks: e-District UP pull, SARAL status, strict-name-match | ✅ |
 | 1 Rules + gov core | Unit + persona tests | ✅ |
 | 2 Dynamic MCP | Generator, watcher, `tools/list_changed`, generic tools | ✅ |
-| 2 Dynamic MCP | `resolve_location`, `validate_pincode` (needs Phase 3 data), `extract_document`, `compare_documents` (Phase 4), `generate_application_pdf` (Phase 5) | ⬜ |
-| 3 Data | LGD UP slice, Hindi aliases, `resolve_location`, `validate_pincode` | ⬜ |
-| 3 Data | Personas + SPECIMEN documents + `index.json` | 🚧 copied from prototype; human review of rendering pending |
+| 2 Dynamic MCP | `resolve_location`, `validate_pincode` | ✅ |
+| 2 Dynamic MCP | `extract_document`, `compare_documents` (Phase 4), `generate_application_pdf` (Phase 5) | ⬜ |
+| 3 Data | LGD UP slice, Hindi aliases, `resolve_location`, `validate_pincode` | ✅ |
+| 3 Data | Personas + SPECIMEN documents + `index.json` | ✅ (agent-reviewed; human sign-off on contact sheet pending) |
 | 4 Vision | `extract_document`, `compare_documents`, accuracy check, cache | ⬜ |
 | 5 Agent | `/chat` loop, session state, Hindi prompt, `/upload`, PDF | ⬜ |
 | 6 Voice + web | `/stt`, `/tts`, citizen web app | ⬜ |
@@ -25,8 +26,9 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 - Persona names differ from the master plan text (plan: Sunil Yadav / Sunita Devi; data: Anil Kumar Yadav /
   Shanti Devi). Data wins; update pitch/demo script to match.
 - SARAL mock field names are assumed (real paths only) — labelled `mock_shape: assumed`.
+- Hindi names exist for all districts but only for the persona districts' tehsils; other tehsils match
+  through transliteration (works for most, e.g. सिधौली/Sidhauli) — add aliases if a demo place fails.
 - ⚠️ Rule facts still to verify on official portals: income-certificate fee/SLA, widow-pension income limit.
 
 ## Next up
-- Phase 3: LGD UP slice + Hindi aliases, `resolve_location`, `validate_pincode`; human review of SPECIMEN documents.
-- Phase 4 can run in parallel: vision extraction + cache.
+- Phase 4: vision — `extract_document` (Gemini, JSON schema per doc type, masking, sha256 cache), `compare_documents`, accuracy check vs `index.json`. Needs `GEMINI_API_KEY` in `.env`.

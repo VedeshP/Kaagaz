@@ -1,0 +1,104 @@
+level,lgd_code,name_en,name_hi,aliases
+district,118,Agra,आगरा,
+district,119,Aligarh,अलीगढ़,
+district,121,Ambedkar Nagar,अम्बेडकर नगर,अंबेडकर नगर
+district,640,Amethi,अमेठी,
+district,154,Amroha,अमरोहा,ज्योतिबा फुले नगर;Jyotiba Phule Nagar
+district,122,Auraiya,औरैया,
+district,140,Ayodhya,अयोध्या,फ़ैज़ाबाद;फैजाबाद;Faizabad
+district,123,Azamgarh,आज़मगढ़,आजमगढ़
+district,124,Baghpat,बागपत,
+district,125,Bahraich,बहराइच,
+district,126,Ballia,बलिया,
+district,127,Balrampur,बलरामपुर,
+district,128,Banda,बाँदा,बांदा
+district,129,Bara Banki,बाराबंकी,Barabanki
+district,130,Bareilly,बरेली,
+district,131,Basti,बस्ती,
+district,179,Bhadohi,भदोही,संत रविदास नगर;Sant Ravidas Nagar
+district,132,Bijnor,बिजनौर,
+district,133,Budaun,बदायूँ,बदायूं;Badaun
+district,134,Bulandshahr,बुलंदशहर,
+district,135,Chandauli,चंदौली,
+district,136,Chitrakoot,चित्रकूट,
+district,137,Deoria,देवरिया,
+district,138,Etah,एटा,
+district,139,Etawah,इटावा,
+district,141,Farrukhabad,फ़र्रुख़ाबाद,फर्रुखाबाद
+district,142,Fatehpur,फ़तेहपुर,फतेहपुर
+district,143,Firozabad,फ़िरोज़ाबाद,फिरोजाबाद
+district,144,Gautam Buddha Nagar,गौतम बुद्ध नगर,नोएडा;Noida
+district,145,Ghaziabad,ग़ाज़ियाबाद,गाजियाबाद
+district,146,Ghazipur,ग़ाज़ीपुर,गाजीपुर
+district,147,Gonda,गोंडा,
+district,148,Gorakhpur,गोरखपुर,
+district,149,Hamirpur,हमीरपुर,
+district,661,Hapur,हापुड़,
+district,150,Hardoi,हरदोई,
+district,163,Hathras,हाथरस,
+district,151,Jalaun,जालौन,उरई;Orai
+district,152,Jaunpur,जौनपुर,
+district,153,Jhansi,झाँसी,झांसी
+district,155,Kannauj,कन्नौज,
+district,156,Kanpur Dehat,कानपुर देहात,
+district,157,Kanpur Nagar,कानपुर नगर,कानपुर;Kanpur
+district,633,Kasganj,कासगंज,
+district,158,Kaushambi,कौशाम्बी,कौशांबी
+district,159,Kheri,खीरी,लखीमपुर खीरी;लखीमपुर;Lakhimpur Kheri;Lakhimpur
+district,160,Kushinagar,कुशीनगर,
+district,161,Lalitpur,ललितपुर,
+district,162,Lucknow,लखनऊ,
+district,165,Mahoba,महोबा,
+district,164,Mahrajganj,महराजगंज,महाराजगंज;Maharajganj
+district,166,Mainpuri,मैनपुरी,
+district,167,Mathura,मथुरा,
+district,168,Mau,मऊ,
+district,169,Meerut,मेरठ,
+district,170,Mirzapur,मिर्ज़ापुर,मिर्जापुर
+district,171,Moradabad,मुरादाबाद,
+district,172,Muzaffarnagar,मुज़फ़्फ़रनगर,मुजफ्फरनगर
+district,173,Pilibhit,पीलीभीत,
+district,174,Pratapgarh,प्रतापगढ़,
+district,120,Prayagraj,प्रयागराज,इलाहाबाद;Allahabad
+district,175,Rae Bareli,रायबरेली,Raebareli
+district,176,Rampur,रामपुर,
+district,177,Saharanpur,सहारनपुर,
+district,659,Sambhal,संभल,
+district,178,Sant Kabir Nagar,संत कबीर नगर,
+district,180,Shahjahanpur,शाहजहाँपुर,शाहजहांपुर
+district,660,Shamli,शामली,
+district,181,Shrawasti,श्रावस्ती,Shravasti
+district,182,Siddharthnagar,सिद्धार्थनगर,
+district,183,Sitapur,सीतापुर,
+district,184,Sonbhadra,सोनभद्र,
+district,185,Sultanpur,सुल्तानपुर,
+district,186,Unnao,उन्नाव,
+district,187,Varanasi,वाराणसी,बनारस;काशी;Banaras;Benares
+subdistrict,6094,Sarojani Nagar,सरोजनी नगर,सरोजिनी नगर;Sarojini Nagar
+subdistrict,819,Malihabad,मलिहाबाद,
+subdistrict,820,Bakshi Ka Talab,बख्शी का तालाब,बीकेटी;BKT
+subdistrict,821,Sadar,सदर,लखनऊ सदर
+subdistrict,822,Mohanlalganj,मोहनलालगंज,
+subdistrict,896,Fatehpur,फ़तेहपुर,फतेहपुर
+subdistrict,897,Ramnagar,रामनगर,
+subdistrict,898,Nawabganj,नवाबगंज,बाराबंकी सदर
+subdistrict,899,Sirauli Gauspur,सिरौली गौसपुर,
+subdistrict,900,Ramsanehighat,रामसनेहीघाट,
+subdistrict,901,Haidergarh,हैदरगढ़,
+subdistrict,6880,Maholi,महोली,
+subdistrict,803,Misrikh,मिश्रिख,
+subdistrict,804,Sitapur,सीतापुर,सीतापुर सदर
+subdistrict,805,Laharpur,लहरपुर,
+subdistrict,806,Biswan,बिसवां,बिसवाँ
+subdistrict,807,Mahmudabad,महमूदाबाद,
+subdistrict,808,Sidhauli,सिधौली,
+subdistrict,6834,Kasimabad,कासिमाबाद,
+subdistrict,6835,Sewarai,सेवराई,
+subdistrict,987,Jakhania,जखनियां,जखनिया
+subdistrict,988,Saidpur,सैदपुर,
+subdistrict,989,Ghazipur,ग़ाज़ीपुर,गाजीपुर सदर
+subdistrict,990,Mohammadabad,मोहम्मदाबाद,
+subdistrict,991,Zamania,ज़मानिया,जमानिया
+subdistrict,6093,Rajatalab,राजातालाब,
+subdistrict,995,Pindra,पिंडरा,
+subdistrict,996,Varanasi Sadar,वाराणसी सदर,सदर

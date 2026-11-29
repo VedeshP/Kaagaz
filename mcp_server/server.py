@@ -24,6 +24,9 @@ from typing import Literal
 import httpx2
 from fastmcp import FastMCP
 
+from common.location import gazetteer
+from common.location import resolve_location as lgd_resolve
+from common.pincode import validate_pincode as check_pincode
 from rules.services import resolve_prerequisites as plan_prerequisites
 
 from . import config, generator
@@ -36,6 +39,7 @@ sessions = SessionTracker()
 
 @asynccontextmanager
 async def lifespan(server: FastMCP):
+    asyncio.create_task(asyncio.to_thread(gazetteer))  # load the LGD index (~3 s) in the background
     await registry.refresh()
     task = asyncio.create_task(registry.poll_forever())
     try:
@@ -133,6 +137,29 @@ async def get_application_status(application_id: str) -> dict:
     app = resp.json()
     return {"found": True, **{k: app[k] for k in ("id", "service_id", "status", "status_hi", "reason",
                                                   "certificate", "history", "updated_at")}}
+
+
+@mcp.tool
+async def resolve_location(text: str, district: str | None = None, tehsil: str | None = None,
+                           pincode: str | None = None) -> dict:
+    """Resolve a spoken/typed place in Uttar Pradesh (Hindi, Hinglish or English) to official LGD
+    district / tehsil / village codes, e.g. "हरिहरपुर, मोहनलालगंज, लखनऊ".
+
+    Pass any district / tehsil / PIN the citizen already gave to narrow the search. If
+    `needs_choice` is true, read the village candidates to the citizen and ask which one.
+    If no village matches, the tehsil and district are still usable for the application.
+    """
+    return await asyncio.to_thread(lgd_resolve, text, district, tehsil, pincode)
+
+
+@mcp.tool
+async def validate_pincode(pincode: str, district: str | None = None) -> dict:
+    """Check a 6-digit PIN code: does it exist, which district/state and post offices, and (if
+    `district` is given, Hindi or English) whether it belongs to that district.
+
+    Uses the India Post PIN API (cached); works offline from LGD data for UP.
+    """
+    return await asyncio.to_thread(check_pincode, pincode, district)
 
 
 def main() -> None:

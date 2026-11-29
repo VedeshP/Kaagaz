@@ -70,6 +70,14 @@ curl.exe -X POST http://127.0.0.1:8010/services/widow_pension/publish
 
 _Agent and web app: added in later phases._
 
+### Location data (LGD)
+`data/lgd/up_lgd.json.gz` is committed, so nothing needs downloading. To rebuild it from the latest LGD mirror:
+```powershell
+pip install -r requirements-dev.txt
+python scripts/build_lgd_slice.py
+```
+PIN lookups are cached in `data/cache/pincode/` (git-ignored); without internet, LGD data is used instead.
+
 ## 6. Tests
 ```powershell
 python -m pytest -q

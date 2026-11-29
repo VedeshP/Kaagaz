@@ -67,3 +67,21 @@ Short ADR-style log. Newest at the bottom.
   (service, answers, documents) — codes, reasons and severities only, no values.
 - **Reason:** agents may re-run the same precheck several times in a conversation; counting each would skew
   "where citizens get stuck". No PII leaves the session.
+
+## 2026-11-29 — LGD slice as committed gzip JSON, loaded in memory (not SQLite)
+- **Decision:** `data/lgd/up_lgd.json.gz` (1.1 MB) is committed; `common/location.py` loads it into memory
+  (~3 s, preloaded in the background) and searches with rapidfuzz. The plan's `up_lgd.sqlite` + FTS is not used.
+- **Reason:** works fully offline at the finale with no build step or download; only ~10% of UP villages have
+  Hindi names, so matching is fuzzy over transliterated text anyway (FTS would not help); in-memory search is
+  ~0.1 s per query.
+- **Rejected:** building SQLite at startup (needs network or a committed binary DB).
+
+## 2026-11-29 — Never auto-pick a village on a partial match
+- **Decision:** village candidates are scored against everything the citizen said in that part of the address;
+  a village is auto-selected only at ≥ 95, else returned as choices with `needs_choice: true`.
+- **Reason:** persona villages are fictional (Saraiya Malik), and a real look-alike (Saraiya) must not silently
+  replace what the citizen said. District and tehsil are still resolved, which is what the application needs.
+
+## 2026-11-29 — India Post PIN API cached, LGD as offline fallback
+- **Decision:** `validate_pincode` calls api.postalpincode.in (community API, no key) with a 4 s timeout and caches
+  each answer; offline it uses LGD village PINs (UP only, `valid: null` outside UP).

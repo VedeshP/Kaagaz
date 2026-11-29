@@ -2,6 +2,27 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Phase 3 — Data] — 2026-11-29 IST
+### Added
+- `scripts/build_lgd_slice.py`: downloads the LGD daily mirror (content-hashed URLs read from the index,
+  sha256-checked) and writes `data/lgd/up_lgd.json.gz` (1.1 MB, committed): 75 districts, 350 tehsils,
+  105,353 inhabited villages (10,009 with a Hindi name, 105,314 with PIN codes), 770 urban local bodies.
+- `data/lgd/aliases_hi.csv`: hand-written Hindi names + common/old names for all 75 UP districts
+  (इलाहाबाद → Prayagraj, Noida → Gautam Buddha Nagar, Faizabad → Ayodhya...) and the tehsils of the
+  persona districts (Lucknow, Bara Banki, Sitapur, Ghazipur, Varanasi).
+- `common/location.py`: `resolve_location(text, district?, tehsil?, pincode?)` — Hindi / Hinglish / English
+  → LGD district, tehsil and village codes. Exact alias match, then fuzzy on transliterated text, then a
+  consonant skeleton (मोहनलालगंज ≈ Mohanlalganj). Villages are scored against the whole phrase the citizen
+  said and are auto-picked only at ≥ 95; otherwise offered as choices (`needs_choice`). ~0.1 s per query.
+- `common/pincode.py`: `validate_pincode(pin, district?)` — India Post PIN API (cached to
+  `data/cache/pincode/`), offline fallback from LGD; checks the PIN belongs to the stated district.
+- MCP tools `resolve_location` and `validate_pincode`; the LGD index preloads when the server starts.
+- `tests/test_location.py` (offline) and smoke-test assertions for the new tools. 84 tests passing.
+- `requirements-dev.txt` (`pyarrow`, only to rebuild the LGD slice).
+### Notes for teammates
+- SPECIMEN documents reviewed (contact sheet kept outside the repo): Devanagari conjuncts render
+  correctly, watermark + fictional-data footer on every image, no emblems / "Aadhaar" wording.
+
 ## [Phase 2 — Dynamic MCP server] — 2026-11-29 IST
 ### Added
 - `mcp_server/generator.py`: builds `<service>__questions | required_documents | eligibility | precheck |
