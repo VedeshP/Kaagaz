@@ -68,7 +68,20 @@ Try the live publish (second terminal):
 curl.exe -X POST http://127.0.0.1:8010/services/widow_pension/publish
 ```
 
-_Agent and web app: added in later phases._
+### Agent backend — port 8012
+Start govapi and the MCP server first, then:
+```powershell
+uvicorn agent.main:app --port 8012
+```
+API docs: http://127.0.0.1:8012/docs. Try a conversation by typing:
+```powershell
+curl.exe -X POST http://127.0.0.1:8012/session
+```
+Then `POST /chat` with `{"session_id": "...", "text": "मुझे आय प्रमाण पत्र बनवाना है"}`. Upload a document with
+`POST /upload` (form fields `file`, `session_id`, `doc_type`) and pass `{"image_id", "doc_type"}` in `uploads` of the
+next `/chat`. Needs a working `GEMINI_API_KEY` (free-tier project) or `GROQ_API_KEY`.
+
+_Web app: added in Phase 6._
 
 ### Location data (LGD)
 `data/lgd/up_lgd.json.gz` is committed, so nothing needs downloading. To rebuild it from the latest LGD mirror:
@@ -77,6 +90,15 @@ pip install -r requirements-dev.txt
 python scripts/build_lgd_slice.py
 ```
 PIN lookups are cached in `data/cache/pincode/` (git-ignored); without internet, LGD data is used instead.
+
+### Vision (document reading)
+Needs `GEMINI_API_KEY` in `.env` (free key: https://aistudio.google.com). Check accuracy on the 15 SPECIMEN images
+and fill the committed demo cache (re-run with `--fresh` after changing the prompt):
+```powershell
+python scripts/check_extraction_accuracy.py
+```
+Optional: `KAAGAZ_VISION_MODEL` (default `gemini-3.8-flash`), `KAAGAZ_VISION_FALLBACK_MODEL`
+(default `gemini-3.5-flash-lite`), `GROQ_API_KEY` + `KAAGAZ_GROQ_VISION_MODEL` (default `qwen/qwen3.8-27b`).
 
 ## 6. Tests
 ```powershell

@@ -2,6 +2,63 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Phase 5 — Agent backend] — 2026-11-29 IST (live LLM run pending a working key)
+### Added
+- `agent/llm.py`: one interface over Gemini (function calling, `automatic_function_calling` off, thought
+  parts replayed from `native`) and Groq (OpenAI-compatible tools), with `FallbackLLM`
+  (`KAAGAZ_LLM_MODEL` → `KAAGAZ_LLM_FALLBACK_MODEL` → Groq) and `ScriptedLLM` for tests. MCP input schemas are
+  cleaned for providers (`$ref` inlined, titles/defaults dropped).
+- `agent/core.py`: the turn loop (≤ `KAAGAZ_MAX_TOOL_CALLS` tool calls, `KAAGAZ_TURN_TIMEOUT`, Hindi fallback
+  reply, half-finished turns rolled back). Session-filled tool calls: `<svc>__precheck / __eligibility /
+  __submit` get answers, documents and prerequisite refs from the session; `__questions` gets the answered
+  keys. Local tools: `set_service`, `save_answers`, `correct_document_field`, `generate_application_pdf`. UI events:
+  `checklist`, `document`, `issues`, `application`, `location`, `status`, `answers`, `pdf`, `error`.
+- `agent/session.py`: server-side session (service, stage, answers, documents, last precheck, application,
+  history), mirrored to `data/sessions/` (ignored); the model sees a compact masked `[STATE]` block each turn.
+- `agent/prompts/system_hi.md`: Hindi caseworker prompt (one question at a time, tools-only facts, no
+  promises, no ID numbers, honest out-of-scope answers).
+- `agent/pdf.py`: bilingual application draft PDF drawn with Pillow + raqm (correct Devanagari shaping), filled
+  from the spec's `form_fields`, marked as a Kaagaz draft, not an official form.
+- `agent/main.py` (port 8012): `POST /session`, `GET /session/{id}`, `POST /chat` (text + `uploads`),
+  `POST /upload` (starts reading in the background), `GET /pdf/{name}`, `GET /status/{app_id}`, `GET /health`.
+- `vision/extract.py`: `KAAGAZ_VISION_PROVIDERS=groundtruth` replay of the demo images (tests / offline dev
+  only; labelled, never cached).
+- `tests/test_agent_flow.py`: UC1 and UC2 end to end by typing through the HTTP API against real govapi + MCP
+  (scripted LLM), plus out-of-scope, LLM outage, upload validation and provider-format tests.
+  `tests/servers.py` shared by the end-to-end tests. 115 tests passing.
+### Fixed
+- `govapi/seed.py`: an empty `GOVAPI_SEED_SPECS=` (as copied from `.env.example`) seeded nothing, so the MCP
+  server had no services. Empty now means the default; `none` disables seeding.
+- Masking no longer hides 10-digit mobile numbers (only 11–18 digit runs and 12-digit IDs).
+### Notes for teammates
+- The Gemini key in `.env` authenticates but its AI Studio project returns `402 prepayment credits depleted`.
+  Use a key from a project without billing (free tier) or add `GROQ_API_KEY`.
+
+## [Phase 4 — Vision] — 2026-11-29 IST (accuracy check pending a Gemini key)
+### Added
+- `vision/doctypes.py`: per-document extraction templates (identity card, ration card + member table, salary
+  slip, self-declaration, death certificate, income certificate, bank passbook) using the **spec field names**,
+  so an extraction goes straight into `<service>__precheck`; generic template for other spec documents.
+- `vision/store.py`: content-addressed image store (`image_id` = sha256 prefix); demo images are indexed the
+  same way, so a demo photo uploaded from a phone hits the committed cache. Rejects non-images and path tricks.
+- `vision/extract.py`: `extract_document(image_id, doc_type)` — Gemini structured output (temperature 0,
+  high media resolution, "copy exactly, keep initials" prompt) → fallback Gemini Flash-Lite → Groq (strict
+  json_schema). Post-processing: dates → ISO (printed form kept), numbers parsed, IDs masked to last 4, every
+  string scrubbed of 12-digit numbers, salary annual income derived from monthly, `low_confidence` (< 0.6),
+  `doc_type_matches`. Cached by sha256(image, doc type, prompt version); demo images cache to
+  `data/documents/extractions/` (committed), uploads to `data/cache/extract/` (ignored). Never raises: returns
+  `vision_unavailable` with a Hindi message.
+- `vision/compare.py`: `compare_documents` — deterministic name / address / DOB / income comparison across
+  documents and spoken answers (match / minor_variant / mismatch + Hindi reason), applicant-on-ration-card check.
+- MCP tools `extract_document` (uses the spec's field list when `service_id` is given) and `compare_documents`.
+- `scripts/check_extraction_accuracy.py`: field-level accuracy vs `data/documents/index.json`; writes
+  `data/documents/extractions/accuracy_report.json` and fills the demo cache.
+- `tests/test_vision.py` (fake provider replays ground truth through the real pipeline). 108 tests passing.
+### Fixed
+- Name matching: one clearly different word is now always a mismatch ("Suresh Kumar Verma" vs "Ramesh Kumar
+  Verma" scored ~89 and passed a threshold-85 check). New `rules.engine.names_conflict`, used by precheck and
+  compare.
+
 ## [Phase 3 — Data] — 2026-11-29 IST
 ### Added
 - `scripts/build_lgd_slice.py`: downloads the LGD daily mirror (content-hashed URLs read from the index,

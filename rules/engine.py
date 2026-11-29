@@ -81,6 +81,24 @@ def initials_compatible(a: str, b: str) -> bool:
     return saw_initial
 
 
+def names_conflict(a: Any, b: Any) -> bool:
+    """True if two names with the same number of words have a clearly different word.
+
+    A whole-string score hides this: "Suresh Kumar Verma" vs "Ramesh Kumar Verma" scores ~89.
+    Words count as the same if equal, an initial of each other, or a spelling variant
+    (ratio >= 80, e.g. verma / varma).
+    """
+    ta, tb = fold_name(a).split(), fold_name(b).split()
+    if len(ta) != len(tb):
+        return False
+    for x, y in zip(ta, tb):
+        short, long_ = sorted((x, y), key=len)
+        if x == y or (len(short) <= 2 and long_.startswith(short[0])) or fuzz.ratio(x, y) >= 80:
+            continue
+        return True
+    return False
+
+
 def name_similarity(a: Any, b: Any) -> float:
     """0-100. Max of same-script and transliterated comparison (token order ignored)."""
     same = fuzz.token_sort_ratio(norm_name(a), norm_name(b))
@@ -194,7 +212,8 @@ def _similarity_check(check: Check, refs: Refs) -> list[dict]:
         # warning), even above the threshold, because officers may still send it back.
         initials = is_name and check.allow_initials and any(initials_compatible(x, y) for x, y in pairs) \
             and not any(fold_name(x) == fold_name(y) for x, y in pairs)
-        if score >= threshold and not initials and not pin_mismatch:
+        conflict = is_name and names_conflict(a, b)
+        if score >= threshold and not initials and not pin_mismatch and not conflict:
             continue
         cross_script = is_devanagari(a) != is_devanagari(b)
         note = (" (differs only by initials)" if initials else

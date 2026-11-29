@@ -48,8 +48,9 @@ CERTIFICATES = [
 
 
 def _files(var: str, default: str) -> list[str]:
-    raw = os.getenv(var)
-    return [s.strip() for s in (default if raw is None else raw).split(",") if s.strip()]
+    # Unset or empty (as copied from .env.example) means the default. Use "none" to seed nothing.
+    raw = (os.getenv(var) or "").strip() or default
+    return [] if raw.casefold() == "none" else [s.strip() for s in raw.split(",") if s.strip()]
 
 
 def seed() -> None:

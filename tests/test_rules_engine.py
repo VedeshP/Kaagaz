@@ -308,3 +308,15 @@ form_fields:
 def test_invalid_specs_rejected(bad):
     with pytest.raises(ValidationError):
         RuleSpec.model_validate(bad)
+
+
+def test_one_different_word_is_a_mismatch_even_above_threshold():
+    """'Suresh Kumar Verma' vs 'Ramesh Kumar Verma' scores ~89 as a whole string."""
+    spec = spec_with(checks=[{"type": "name_match", "docs": ["aadhaar.name", "ration_card.head_name"],
+                              "threshold": 85, "severity": "warning"}])
+    r = precheck(spec, {}, {"aadhaar": {"name": "Ramesh Kumar Verma"},
+                            "ration_card": {"head_name": "Suresh Kumar Verma"}, "salary_slip": {}}, today=TODAY)
+    assert reasons(r, "name_mismatch")
+    ok = precheck(spec, {}, {"aadhaar": {"name": "Ramesh Kumar Verma"},
+                             "ration_card": {"head_name": "रमेश कुमार वर्मा"}, "salary_slip": {}}, today=TODAY)
+    assert not reasons(ok, "name_mismatch")

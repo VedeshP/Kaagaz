@@ -6,11 +6,11 @@ import re
 from typing import Any
 
 _AADHAAR = re.compile(r"(?<!\d)(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})(?!\d)")
-_LONG_DIGITS = re.compile(r"(?<!\d)\d{9,18}(?!\d)")  # bank account numbers etc.
+_LONG_DIGITS = re.compile(r"(?<!\d)\d{11,18}(?!\d)")  # bank account numbers (10-digit mobiles stay)
 
 
 def mask_text(s: str) -> str:
-    """12-digit numbers -> 'XXXX XXXX 1234'; other 9-18 digit runs -> 'XXXXXX1234'."""
+    """12-digit numbers -> 'XXXX XXXX 1234'; other 11-18 digit runs -> 'XXXXXX1234'."""
     s = _AADHAAR.sub(lambda m: f"XXXX XXXX {m.group(3)}", s)
     return _LONG_DIGITS.sub(lambda m: "X" * (len(m.group()) - 4) + m.group()[-4:], s)
 

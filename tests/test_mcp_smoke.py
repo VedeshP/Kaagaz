@@ -13,15 +13,13 @@ from __future__ import annotations
 
 import asyncio
 import os
-import socket
-import subprocess
-import sys
-import time
 from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
+
+from .servers import dump_logs, running_stack
 
 ROOT = Path(__file__).resolve().parent.parent
 POLL = 1.0
@@ -48,54 +46,10 @@ DOCUMENTS = {
 SERVICE_TOOLS = ("questions", "required_documents", "eligibility", "precheck", "submit")
 
 
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-def _wait(url: str, proc: subprocess.Popen, timeout: float = 30) -> None:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if proc.poll() is not None:
-            raise RuntimeError(f"{url}: process exited with {proc.returncode}")
-        try:
-            httpx.get(url, timeout=1)
-            return
-        except httpx.HTTPError:
-            time.sleep(0.3)
-    raise TimeoutError(url)
-
-
 @pytest.fixture(scope="module")
 def servers(tmp_path_factory):
-    gov_port, mcp_port = _free_port(), _free_port()
-    gov_url = f"http://127.0.0.1:{gov_port}"
-    env = os.environ | {
-        "GOVAPI_DB": str(tmp_path_factory.mktemp("smoke") / "govapi.db"),
-        "GOVAPI_URL": gov_url, "MCP_PORT": str(mcp_port), "KAAGAZ_POLL_SECONDS": str(POLL),
-        "PYTHONIOENCODING": "utf-8",
-    }
-    log_dir = tmp_path_factory.mktemp("logs")
-    procs = []
-    try:
-        gov = subprocess.Popen([sys.executable, "-m", "uvicorn", "govapi.main:app", "--port", str(gov_port)],
-                               cwd=ROOT, env=env, stdout=open(log_dir / "gov.log", "w"), stderr=subprocess.STDOUT)
-        procs.append(gov)
-        _wait(f"{gov_url}/health", gov)
-        mcp = subprocess.Popen([sys.executable, "-m", "mcp_server"], cwd=ROOT, env=env,
-                               stdout=open(log_dir / "mcp.log", "w"), stderr=subprocess.STDOUT)
-        procs.append(mcp)
-        _wait(f"http://127.0.0.1:{mcp_port}/mcp", mcp)
-        yield {"gov": gov_url, "mcp": f"http://127.0.0.1:{mcp_port}/mcp", "logs": log_dir}
-    finally:
-        for p in procs:
-            p.terminate()
-        for p in procs:
-            try:
-                p.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                p.kill()
+    with running_stack(tmp_path_factory.mktemp("smoke"), poll=POLL) as stack:
+        yield stack
 
 
 def test_dynamic_mcp_end_to_end(servers):
@@ -130,7 +84,11 @@ async def _scenario(gov_url: str, mcp_url: str) -> None:
 
         loc = (await client.call_tool("resolve_location", {"text": "मोहनलालगंज"})).structured_content
         assert loc["subdistrict"]["name_en"] == "Mohanlalganj" and loc["district"]["name_en"] == "Lucknow"
-        assert {"resolve_location", "validate_pincode"} <= tools
+        assert {"resolve_location", "validate_pincode", "extract_document", "compare_documents"} <= tools
+        cmp = (await client.call_tool("compare_documents", {
+            "documents": {"aadhaar": DOCUMENTS["aadhaar"], "ration_card": DOCUMENTS["ration_card"]},
+            "declared": {"applicant_name": "Sunil Singh"}})).structured_content
+        assert cmp["summary"]["mismatch"] >= 1 and cmp["applicant_on_ration_card"] is True
 
         services = (await client.call_tool("list_services", {})).structured_content
         assert [s["id"] for s in services["services"]] == ["income_certificate"]

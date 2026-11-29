@@ -28,6 +28,8 @@ from common.location import gazetteer
 from common.location import resolve_location as lgd_resolve
 from common.pincode import validate_pincode as check_pincode
 from rules.services import resolve_prerequisites as plan_prerequisites
+from vision.compare import compare_documents as vision_compare
+from vision.extract import extract_document as vision_extract
 
 from . import config, generator
 from .watcher import ServiceRegistry, SessionTracker
@@ -160,6 +162,43 @@ async def validate_pincode(pincode: str, district: str | None = None) -> dict:
     Uses the India Post PIN API (cached); works offline from LGD data for UP.
     """
     return await asyncio.to_thread(check_pincode, pincode, district)
+
+
+@mcp.tool
+async def extract_document(image_id: str, doc_type: str, service_id: str | None = None) -> dict:
+    """Read an uploaded document photo into structured fields (with per-field confidence).
+
+    doc_type: aadhaar (identity card), ration_card, salary_slip, self_declaration, death_certificate,
+    income_certificate, bank_passbook — or any doc id from <service>__required_documents (pass
+    service_id so its field list is used). Pass `fields` straight to <service>__precheck as
+    documents.<doc_type>. Ask the citizen to confirm anything in `low_confidence`; if
+    `doc_type_matches` is false, ask whether they sent the right paper. ID numbers come back masked.
+    """
+    fields = None
+    if service_id and service_id in registry.specs:
+        doc = next((d for d in registry.specs[service_id].required_docs if d.id == doc_type), None)
+        fields = doc.fields if doc else None
+    return await asyncio.to_thread(vision_extract, image_id, doc_type, fields)
+
+
+@mcp.tool
+async def compare_documents(documents: dict[str, dict] | None = None, image_ids: dict[str, str] | None = None,
+                            declared: dict | None = None) -> dict:
+    """Compare the applicant's name, address, date of birth and income across documents and what
+    they said, deterministically (no AI). Each pair gets match / minor_variant / mismatch with a
+    Hindi reason.
+
+    documents: {doc_id: fields} (e.g. from extract_document); image_ids: {doc_id: image_id} to use
+    stored extractions instead; declared: the citizen's answers (applicant_name, address_line, dob,
+    annual_income).
+    """
+    docs = dict(documents or {})
+    for doc_id, image_id in (image_ids or {}).items():
+        extraction = await asyncio.to_thread(vision_extract, image_id, doc_id)
+        if "error" in extraction:
+            return extraction
+        docs[doc_id] = extraction["fields"]
+    return vision_compare(docs, declared)
 
 
 def main() -> None:

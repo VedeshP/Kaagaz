@@ -85,3 +85,49 @@ Short ADR-style log. Newest at the bottom.
 ## 2026-11-29 — India Post PIN API cached, LGD as offline fallback
 - **Decision:** `validate_pincode` calls api.postalpincode.in (community API, no key) with a 4 s timeout and caches
   each answer; offline it uses LGD village PINs (UP only, `valid: null` outside UP).
+
+## 2026-11-29 — Vision returns spec field names, not a generic schema
+- **Decision:** each document template extracts exactly the fields the rule specs reference (`name`, `head_name`,
+  `members`, `annual_income`, ...), each as `{value, confidence}`; values come back as a flat `fields` dict.
+- **Reason:** the agent can pass an extraction straight to `<service>__precheck` with no mapping step, and the
+  ground truth in `data/documents/index.json` uses the same names, so accuracy is measurable field by field.
+- **Rejected:** the research sketch's generic `holder_name / father_or_spouse_name` schema (needs a mapping layer).
+
+## 2026-11-29 — Every schema field is a string; empty means absent
+- **Decision:** `value` is always a string ("" when not printed); numbers and dates are parsed in Python.
+- **Reason:** nullable types are where Gemini's and Groq's JSON-schema subsets differ most; strings validate on
+  both and parsing stays deterministic and testable.
+
+## 2026-11-29 — Demo extractions are committed, upload extractions are not
+- **Decision:** extractions of images in `data/documents/` are cached in `data/documents/extractions/` (committed);
+  all other uploads in `data/cache/extract/` (git-ignored).
+- **Reason:** zero vision calls on stage and identical output every run (finale Wi-Fi is unknown), without ever
+  committing data from a real upload.
+
+## 2026-11-29 — Names: one clearly different word is a mismatch
+- **Decision:** besides the whole-string score, names with the same number of words are compared word by word;
+  a word that is not equal, an initial, or a spelling variant (ratio ≥ 80) makes the pair a mismatch.
+- **Reason:** "Suresh Kumar Verma" vs "Ramesh Kumar Verma" scores ~89 overall and slipped past a threshold-85
+  check — exactly the kind of error Kaagaz exists to catch.
+
+## 2026-11-29 — The server fills tool arguments from the session
+- **Decision:** the agent keeps answers and document fields server-side; calls to `<svc>__precheck /
+  __eligibility / __submit` are merged with session data (the model's args override), and `__questions` gets the
+  answered keys. The model records information through a local `save_answers` tool.
+- **Reason:** fewer tokens per turn, no chance of the model dropping or mistyping a field it already collected,
+  and the deterministic checks always see everything the citizen gave.
+
+## 2026-11-29 — Application PDF drawn with Pillow, not reportlab
+- **Decision:** `agent/pdf.py` renders the page with Pillow (libraqm shaping) and saves it as PDF.
+- **Reason:** reportlab does not shape Devanagari, so conjuncts (र्मा, क्ष, प्र) break. Trade-off: the PDF text is
+  an image (not selectable) — acceptable for a printable draft.
+
+## 2026-11-29 — Agent backend on port 8012; LLM order Gemini → Gemini Flash-Lite → Groq
+- **Decision:** `uvicorn agent.main:app --port 8012`; providers tried in order per call (`FallbackLLM`).
+- **Reason:** free tiers have per-project quotas; a second provider keeps a live demo alive.
+
+## 2026-11-29 — Ground-truth replay for tests and offline dev
+- **Decision:** `KAAGAZ_VISION_PROVIDERS=groundtruth` makes `extract_document` replay `data/documents/index.json`
+  for the 15 demo images only, labelled `groundtruth-replay`, never cached.
+- **Reason:** end-to-end tests run the MCP server as a separate process, where a test double cannot be injected;
+  replay results must never be mistaken for (or committed as) real extractions.
