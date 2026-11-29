@@ -32,8 +32,13 @@ MVP: Uttar Pradesh **Income Certificate**, end to end, Hindi first. **Widow Pens
 ## Architecture
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Quick start
-See [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+## Quick start (Docker)
+```bash
+cp .env.example .env        # add GROQ_API_KEY or GEMINI_API_KEY, and SARVAM_API_KEY
+docker compose up --build -d --wait
+```
+Government platform http://127.0.0.1:8010/docs · MCP http://127.0.0.1:8011/mcp · citizen agent API http://127.0.0.1:8012/docs.
+Tests: `docker compose --profile test run --rm tests`. Details: [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 
 ## Project status
 See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/CHANGELOG.md`](docs/CHANGELOG.md).

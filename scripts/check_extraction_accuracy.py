@@ -20,7 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from common.text import fold, norm_address  # noqa: E402
+from common.location import place_score  # noqa: E402
+from common.text import extract_pin, fold, is_devanagari, norm_address  # noqa: E402
 from rules.engine import address_similarity  # noqa: E402
 from vision import store  # noqa: E402
 from vision.doctypes import resolve_doc_type  # noqa: E402
@@ -39,6 +40,13 @@ def _norm(v) -> str:
 def same(field: str, expected, got) -> bool:
     if got is None:
         return False
+    if isinstance(expected, dict):  # e.g. income_sources {"agriculture": 54000} vs "Agriculture, Labour"
+        return {_norm(k) for k in expected} == {_norm(x) for x in str(got).split(",") if x.strip()}
+    if isinstance(got, str) and is_devanagari(got) and not is_devanagari(str(expected)):
+        # The document prints only Hindi here; the model rightly copied it as printed.
+        if "address" in field:
+            return address_similarity(expected, got) >= 85 and extract_pin(expected) == extract_pin(got)
+        return place_score(expected, got) >= 85
     if isinstance(expected, (int, float)) and not isinstance(expected, bool):
         try:
             return float(got) == float(expected)

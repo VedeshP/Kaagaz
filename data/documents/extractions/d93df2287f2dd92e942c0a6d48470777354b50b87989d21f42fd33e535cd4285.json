@@ -1,0 +1,45 @@
+{
+ "image_id": "26b60793502a46aa",
+ "doc_type": "aadhaar",
+ "doc_type_detected": "identity_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Ramesh Kumar Verma",
+  "name_hi": "रमेश कुमार वर्मा",
+  "dob_as_printed": "05/09/1979",
+  "dob": "1979-09-05",
+  "gender": "Male",
+  "relation": "Father: Shivprasad Verma",
+  "relation_hi": "पिता: शिवप्रसाद वर्मा",
+  "address": "House No. 7/118, Village Hariharpur Patti, Tehsil Mohanalganj, District Lucknow, Uttar Pradesh - 226301",
+  "address_hi": "मकान नं. 7/118, ग्राम हरिहरपुर पट्टी, तहसील मोहनलालगंज, जिला लखनऊ, उत्तर प्रदेश - 226301",
+  "pin": "226301",
+  "state": "Uttar Pradesh",
+  "id_number": "XXXX XXXX 0002"
+ },
+ "confidence": {
+  "name": 1.0,
+  "name_hi": 1.0,
+  "dob": 1.0,
+  "gender": 1.0,
+  "relation": 1.0,
+  "relation_hi": 1.0,
+  "address": 1.0,
+  "address_hi": 1.0,
+  "pin": 1.0,
+  "state": 1.0,
+  "id_number": 1.0
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 24.3,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "image_id": "61d722ada430a705",
+ "doc_type": "aadhaar",
+ "doc_type_detected": "identity_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Pradeep Singh Chauhan",
+  "name_hi": "प्रदीप सिंह चौहान",
+  "dob_as_printed": "23/01/1990",
+  "dob": "1990-01-23",
+  "gender": "Male",
+  "relation": "Father: Mahendra Singh Chauhan",
+  "relation_hi": "पिता: महेंद्र सिंह चौहान",
+  "address": "House No. B-21/9, Mohalla Nai Basti, Ward 14, Tehsil Sadar, District Varanasi, Uttar Pradesh - 221002",
+  "address_hi": "मकान नं. B-21/9, मोहल्ला नई बस्ती, वार्ड 14, तहसील सदर, जिला वाराणसी, उत्तर प्रदेश - 221002",
+  "pin": "221002",
+  "state": "Uttar Pradesh",
+  "id_number": "XXXX XXXX 0003"
+ },
+ "confidence": {
+  "name": 0.99,
+  "name_hi": 0.99,
+  "dob": 0.99,
+  "gender": 0.99,
+  "relation": 0.99,
+  "relation_hi": 0.99,
+  "address": 0.98,
+  "address_hi": 0.98,
+  "pin": 0.99,
+  "state": 0.99,
+  "id_number": 0.99
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 25.9,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

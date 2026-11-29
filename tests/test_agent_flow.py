@@ -222,3 +222,72 @@ def test_clean_schema_inlines_refs():
     out = clean_schema(schema)
     assert "$defs" not in json.dumps(out) and "title" not in out
     assert out["properties"]["doc"] == {"type": "object", "properties": {"name": {"type": "string"}}, "description": "d"}
+
+
+# ---------- agent helpers (no servers) ----------
+
+from agent.core import map_answer_keys, speakable  # noqa: E402
+from agent.session import Session  # noqa: E402
+
+QUESTION_KEYS = ["applicant_name", "father_or_husband_name", "pin", "area_type", "income_source",
+                 "annual_income", "tehsil", "mobile"]
+
+
+def test_speakable_strips_markdown_lists_and_keys():
+    text = "1. आपका नाम **रमेश** है।\n2. कृपया **annual_income** की पुष्टि करें।\n- ठीक (purpose_code)"
+    assert speakable(text) == "आपका नाम रमेश है। कृपया की पुष्टि करें। ठीक"
+    assert speakable('नाम ("Ramesh K. Verma") अलग है।') == 'नाम ("Ramesh K. Verma") अलग है।'
+
+
+def test_map_answer_keys():
+    out, renamed = map_answer_keys({"father_name": "x", "pincode": "226301", "rural_urban": "rural",
+                                    "tehsil_name": "M", "mobile": "9", "pin": "226302"}, QUESTION_KEYS)
+    assert out == {"father_or_husband_name": "x", "area_type": "rural", "tehsil": "M", "mobile": "9", "pin": "226302"}
+    assert renamed["pincode"] == "pin"  # the real key's own value wins
+
+
+def test_history_keeps_only_what_was_said_in_past_turns():
+    s = Session(id="t")
+    s.history = [
+        {"role": "user", "text": "[STATE] {}\nनमस्ते"},
+        {"role": "assistant", "text": None, "tool_calls": [{"id": "a", "name": "list_services", "args": {}}]},
+        {"role": "tool", "id": "a", "name": "list_services", "result": {"count": 1}},
+        {"role": "assistant", "text": "नाम बताइए", "tool_calls": []},
+        {"role": "user", "text": "[STATE] {\"x\":1}\nरमेश"},
+    ]
+    h = Agent(ScriptedLLM([]), MCP("http://unused"))._history(s, turn_start=5)
+    assert [m["role"] for m in h] == ["user", "assistant", "user"]
+    assert h[0]["text"] == "नमस्ते" and h[-1]["text"].startswith("[STATE]")
+
+
+class FakeMCP:
+    url = "fake"
+
+    def __init__(self):
+        self.calls = []
+
+    async def list_tools(self):
+        return []
+
+    async def call(self, name, args):
+        self.calls.append(name)
+        if name.endswith("__precheck"):
+            return {"ok": True, "errors": 0, "warnings": 1, "issues": [
+                {"code": "name_mismatch", "reason": "name_match:a~b", "severity": "warning",
+                 "fix_hi": "शपथ पत्र लगाइए।", "fix_en": "Attach an affidavit."}]}
+        return {}
+
+
+def test_fallback_runs_precheck_when_documents_arrived(monkeypatch):
+    import asyncio
+
+    mcp = FakeMCP()
+    agent = Agent(ScriptedLLM([]), mcp)
+
+    async def spec(_):
+        return {"questions": [{"key": "applicant_name"}]}
+    monkeypatch.setattr(agent, "_spec", spec)
+    s = Session(id="t", service_id="income_certificate", answers={"applicant_name": "x"},
+                documents={"aadhaar": {"fields": {"name": "x"}}})
+    reply = asyncio.run(agent.fallback_reply(s, [{"type": "document", "doc_id": "aadhaar"}]))
+    assert reply == "शपथ पत्र लगाइए।" and mcp.calls == ["income_certificate__precheck"]

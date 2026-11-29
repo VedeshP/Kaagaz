@@ -1,0 +1,65 @@
+{
+ "image_id": "c5ae140f29e83ce2",
+ "doc_type": "ration_card",
+ "doc_type_detected": "ration_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "card_number": "RC-DEMO-0001",
+  "card_type": "PHH",
+  "head_name": "Anil Kumar Yadav",
+  "head_name_hi": "अनिल कुमार यादव",
+  "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+  "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+  "pin": "261303",
+  "state": "Uttar Pradesh",
+  "members": [
+   {
+    "name": "Anil Kumar Yadav",
+    "name_hi": "अनिल कुमार यादव",
+    "relation": "Self (Head)",
+    "age": 42
+   },
+   {
+    "name": "Kamla Devi",
+    "name_hi": "कमला देवी",
+    "relation": "Wife",
+    "age": 38
+   },
+   {
+    "name": "Suraj Yadav",
+    "name_hi": "सूरज यादव",
+    "relation": "Son",
+    "age": 16
+   },
+   {
+    "name": "Pooja Yadav",
+    "name_hi": "पूजा यादव",
+    "relation": "Daughter",
+    "age": 13
+   }
+  ]
+ },
+ "confidence": {
+  "card_number": 1.0,
+  "card_type": 1.0,
+  "head_name": 1.0,
+  "head_name_hi": 1.0,
+  "address": 1.0,
+  "address_hi": 1.0,
+  "pin": 1.0,
+  "state": 1.0,
+  "members": 1.0
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 24.9,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

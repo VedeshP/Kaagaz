@@ -1,0 +1,45 @@
+{
+ "image_id": "76436de4fd4166db",
+ "doc_type": "aadhaar",
+ "doc_type_detected": "identity_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Anil Kumar Yadav",
+  "name_hi": "अनिल कुमार यादव",
+  "dob_as_printed": "12/03/1984",
+  "dob": "1984-03-12",
+  "gender": "Male",
+  "relation": "Father: Ramsewak Yadav",
+  "relation_hi": "पिता: रामसेवक यादव",
+  "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+  "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+  "pin": "261303",
+  "state": "Uttar Pradesh",
+  "id_number": "XXXX XXXX 0001"
+ },
+ "confidence": {
+  "name": 0.99,
+  "name_hi": 0.99,
+  "dob": 0.99,
+  "gender": 0.99,
+  "relation": 0.99,
+  "relation_hi": 0.99,
+  "address": 0.98,
+  "address_hi": 0.98,
+  "pin": 0.99,
+  "state": 0.99,
+  "id_number": 0.99
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 4.8,
+ "fallback_errors": [
+  "ClientError: 402 RESOURCE_EXHAUSTED. {'error': {'code': 402, 'message': 'Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at",
+  "ClientError: 402 RESOURCE_EXHAUSTED. {'error': {'code': 402, 'message': 'Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at"
+ ]
+}

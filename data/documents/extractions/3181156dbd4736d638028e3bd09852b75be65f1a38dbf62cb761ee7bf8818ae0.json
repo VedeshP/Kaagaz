@@ -1,0 +1,53 @@
+{
+ "image_id": "8552f94f3b74955c",
+ "doc_type": "ration_card",
+ "doc_type_detected": "ration_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "card_number": "RC-DEMO-0004",
+  "card_type": "PHH",
+  "head_name": "Shanti Devi",
+  "head_name_hi": "शान्ति देवी",
+  "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+  "address_hi": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+  "pin": "225001",
+  "state": "Uttar Pradesh",
+  "members": [
+   {
+    "name": "Shanti Devi",
+    "name_hi": "शान्ति देवी",
+    "relation": "Self (Head)",
+    "age": 52
+   },
+   {
+    "name": "Soni",
+    "name_hi": "सोनी",
+    "relation": "Daughter",
+    "age": 17
+   }
+  ]
+ },
+ "confidence": {
+  "card_number": 0.98,
+  "card_type": 0.98,
+  "head_name": 0.98,
+  "head_name_hi": 0.98,
+  "address": 0.98,
+  "address_hi": 0.98,
+  "pin": 0.98,
+  "state": 0.98,
+  "members": 0.98
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 25.4,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

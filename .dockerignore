@@ -1,0 +1,21 @@
+# Keep the build context small and never bake secrets or local state into the image.
+.git
+.venv
+venv
+env
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.env
+.env.*
+!.env.example
+data/*.db
+data/*.sqlite
+data/uploads
+data/output
+data/sessions
+data/cache/extract/*.json
+data/cache/tts/*.mp3
+data/cache/pincode
+.vscode
+.idea

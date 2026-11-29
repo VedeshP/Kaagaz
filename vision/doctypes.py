@@ -31,7 +31,7 @@ _PIN = (TEXT, "6-digit PIN code in the address")
 
 DOC_TYPES: dict[str, DocType] = {d.id: d for d in [
     DocType("aadhaar", "Identity card", "पहचान पत्र",
-            "A photo identity card (the demo stands in for Aadhaar).", {
+            "A fictional demo identity card (watermarked SPECIMEN) with name, father/husband, DOB, gender, address and a masked number.", {
                 "name": _NAME, "name_hi": _NAME_HI,
                 "dob": (DATE, "Date of birth exactly as printed (DD/MM/YYYY or only the year)"),
                 "gender": (TEXT, "Gender in English: Male / Female / Transgender"),
@@ -114,7 +114,7 @@ def json_schema(doc: DocType) -> dict:
     fld = {"type": "object", "properties": {"value": {"type": "string"}, "confidence": {"type": "number"}},
            "required": ["value", "confidence"]}
     props: dict = {
-        "doc_type_detected": {"type": "string", "enum": [*DOC_TYPES, "other"]},
+        "doc_type_detected": {"type": "string", "enum": [*DOC_TYPES, *_ALIASES, "other"]},
         "is_specimen": {"type": "boolean"},
         "legibility": {"type": "string", "enum": ["good", "fair", "poor"]},
         "fields": {"type": "object", "properties": {f: fld for f in doc.fields}, "required": list(doc.fields)},

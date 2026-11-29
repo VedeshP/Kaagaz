@@ -26,6 +26,7 @@ from typing import Any
 import httpx
 from dotenv import load_dotenv
 
+from common import breaker
 from common.masking import mask_text
 from common.text import extract_pin
 from rules.engine import parse_date
@@ -37,12 +38,14 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 log = logging.getLogger("kaagaz.vision")
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 RUNTIME_CACHE = ROOT / "data" / "cache" / "extract"
 DEMO_CACHE = ROOT / "data" / "documents" / "extractions"
 LOW_CONFIDENCE = 0.6
 
-SYSTEM = """You read Indian government documents from photos for a caseworker app.
+SYSTEM = """You read Indian government documents from photos for a caseworker app that helps
+citizens fill applications correctly. In this demo every document is FICTIONAL test data with a
+SPECIMEN watermark, and ID numbers are already masked; transcribing them is the expected task.
 Rules:
 - Copy every value EXACTLY as printed. Do not correct spellings, do not expand initials
   ("K." stays "K."), do not translate, do not guess.
@@ -81,6 +84,7 @@ def _gemini(model: str) -> Provider:
             ),
         )
         return json.loads(resp.text), f"gemini:{model}"
+    call.provider_name = f"gemini:{model}"
     return call
 
 
@@ -97,15 +101,27 @@ def _strict(schema: Any) -> Any:
     return schema
 
 
+def _post_with_retry(url: str, headers: dict, json: dict, attempts: int = 3) -> httpx.Response:
+    """POST, waiting out 429 rate limits (Groq free tier: tokens per minute) up to ~60 s in total."""
+    for i in range(attempts):
+        resp = httpx.post(url, headers=headers, json=json, timeout=60)
+        if resp.status_code != 429 or i == attempts - 1:
+            return resp
+        wait = min(float(resp.headers.get("retry-after") or 10), 30)
+        log.info("rate limited; retrying in %.0f s", wait)
+        time.sleep(wait)
+    return resp
+
+
 def _groq(model: str) -> Provider:
     def call(data: bytes, mime: str, doc: DocType) -> tuple[dict, str]:
         key = os.getenv("GROQ_API_KEY")
         if not key:
             raise RuntimeError("GROQ_API_KEY not set")
         url = f"data:{mime};base64,{base64.b64encode(data).decode()}"
-        resp = httpx.post(
+        resp = _post_with_retry(
             "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {key}"}, timeout=60,
+            headers={"Authorization": f"Bearer {key}"},
             json={"model": model, "temperature": 0,
                   "messages": [{"role": "system", "content": SYSTEM},
                                {"role": "user", "content": [{"type": "text", "text": _user_prompt(doc)},
@@ -115,6 +131,7 @@ def _groq(model: str) -> Provider:
         )
         resp.raise_for_status()
         return json.loads(resp.json()["choices"][0]["message"]["content"]), f"groq:{model}"
+    call.provider_name = f"groq:{model}"
     return call
 
 
@@ -251,6 +268,8 @@ def extract_document(image_id: str, doc_type: str, field_names: list[str] | None
         return {"image_id": image_id, "error": "unknown_image", "message": str(e)}
     doc = resolve_doc_type(doc_type) or generic_doc_type(doc_type, field_names or ["name", "address", "date"])
     key = cache_key(data, doc.id)
+    if providers is None and os.getenv("KAAGAZ_VISION_PROVIDERS") == "groundtruth":
+        use_cache = False  # replay must not read real extractions from the cache (tests stay hermetic)
 
     if use_cache:
         for path in _cache_paths(key):
@@ -260,10 +279,16 @@ def extract_document(image_id: str, doc_type: str, field_names: list[str] | None
     errors = []
     started = time.time()
     for provider in providers if providers is not None else default_providers():
+        name = getattr(provider, "provider_name", None)
+        if name and breaker.is_dead(name):
+            errors.append(f"{name}: skipped (failed recently with a billing/auth error)")
+            continue
         try:
             raw, model = provider(data, mime, doc)
             break
         except Exception as e:  # noqa: BLE001 - any provider failure falls through to the next
+            if name:
+                breaker.record_failure(name, e)
             errors.append(f"{type(e).__name__}: {str(e)[:200]}")
             log.warning("vision provider failed: %s", errors[-1])
     else:

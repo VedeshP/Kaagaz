@@ -1,0 +1,47 @@
+{
+ "image_id": "41144453aeb392ac",
+ "doc_type": "death_certificate",
+ "doc_type_detected": "death_certificate",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "deceased_name": "Ramnaresh",
+  "deceased_name_hi": "रामनरेश",
+  "sex": "Male",
+  "date_of_death_as_printed": "14/08/2025",
+  "date_of_death": "2025-08-14",
+  "place_of_death": "सरैया मलिक, नवाबगंज, बाराबंकी",
+  "spouse_name": "Shanti Devi",
+  "spouse_name_hi": "शान्ति देवी",
+  "registration_number": "DEMO-DR-2025-0004",
+  "registration_date_as_printed": "30/08/2025",
+  "registration_date": "2025-08-30",
+  "issue_date_as_printed": "10/09/2025",
+  "issue_date": "2025-09-10",
+  "address": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001"
+ },
+ "confidence": {
+  "deceased_name": 1.0,
+  "deceased_name_hi": 1.0,
+  "sex": 1.0,
+  "date_of_death": 1.0,
+  "place_of_death": 1.0,
+  "spouse_name": 1.0,
+  "spouse_name_hi": 1.0,
+  "registration_number": 1.0,
+  "registration_date": 1.0,
+  "issue_date": 1.0,
+  "address": 1.0
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 24.2,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

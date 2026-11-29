@@ -2,6 +2,36 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Docker + live run] — 2026-11-29 IST
+### Added
+- `Dockerfile` (python:3.13-slim + libraqm + ffmpeg; build fails if Hindi shaping is unavailable),
+  `docker-compose.yml` (govapi :8010 → mcp :8011 → agent :8012 on health checks; named volumes for the DB,
+  uploads, caches, PDFs, sessions; `test` profile runs pytest; `tools` profile bind-mounts `./data` for
+  maintenance scripts), `.dockerignore` (no `.env`, no local state in the image).
+- `scripts/demo_chat.py`: plays a persona's side of the conversation against the running agent.
+- `common/breaker.py`: a provider that fails with a billing/auth error is skipped for 10 minutes.
+- Agent robustness for free-tier limits: slim tool schemas for session-filled tools (5.6K → 2.2K tokens),
+  past turns keep only what was said, tools of other services hidden once a service is chosen, Groq model
+  chain (`gpt-oss-120b` → `qwen3.8-27b` → `gpt-oss-20b`, separate budgets) with one rate-limit wait,
+  answer keys mapped to the spec's keys (`father_name` → `father_or_husband_name`), `[STATE]` lists
+  `question_keys` and `missing_required`, replies cleaned for speech (no markdown / lists / field names).
+- Deterministic fallback reply when the LLM is unavailable: runs the precheck itself after uploads and speaks
+  the first Hindi fix, or the checklist, or the next required question.
+- Vision: Groq 429 retry with `retry-after`; demo extractions committed in `data/documents/extractions/`.
+### Changed
+- Vision prompt v2: states that the documents are fictional SPECIMENs (the model had refused to transcribe the
+  identity card); `doc_type_detected` accepts `id_card` / `identity_card`.
+- Accuracy scorer accepts Hindi-only printed fields read in Devanagari and the income-sources list form.
+### Fixed
+- Replay mode (`KAAGAZ_VISION_PROVIDERS=groundtruth`) no longer reads real cached extractions (tests are hermetic).
+### Removed
+- Local virtualenv workflow: Docker Compose is the only supported way to run Kaagaz.
+### Results
+- **Vision accuracy 99.5% (186/187 fields) on all 15 SPECIMEN images** with Groq `qwen/qwen3.8-27b`
+  (target 90%); the miss is a Hindi-only address scored against its Latin ground truth.
+- **UC2 live in Docker** (Groq free tier): service found, answers saved, ration-card name mismatch caught,
+  Hindi affidavit fix spoken. 119 tests pass inside the `tests` container.
+
 ## [Phase 5 — Agent backend] — 2026-11-29 IST (live LLM run pending a working key)
 ### Added
 - `agent/llm.py`: one interface over Gemini (function calling, `automatic_function_calling` off, thought

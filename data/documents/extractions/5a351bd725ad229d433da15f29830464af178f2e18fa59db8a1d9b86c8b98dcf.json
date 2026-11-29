@@ -1,0 +1,42 @@
+{
+ "image_id": "41dac60af25f65b6",
+ "doc_type": "self_declaration",
+ "doc_type_detected": "self_declaration",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Shanti Devi",
+  "name_hi": "शान्ति देवी",
+  "relation": "wife of Ramnaresh (Late)",
+  "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+  "address_hi": "नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+  "annual_income": 48000,
+  "income_sources": "Tailoring, Agriculture",
+  "date_as_printed": "25/11/2026",
+  "date": "2026-11-25",
+  "place": "नवाबगंज",
+  "type": "self_declaration"
+ },
+ "confidence": {
+  "name": 0.98,
+  "name_hi": 0.98,
+  "relation": 0.98,
+  "address": 0.95,
+  "address_hi": 0.95,
+  "annual_income": 0.98,
+  "income_sources": 0.98,
+  "date": 0.98,
+  "place": 0.98
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 24.0,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

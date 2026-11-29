@@ -1,0 +1,44 @@
+{
+ "image_id": "a8af175c04cc73cd",
+ "doc_type": "salary_slip",
+ "doc_type_detected": "salary_slip",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Ramesh Kumar Verma",
+  "name_hi": "रमेश कुमार वर्मा",
+  "employer": "Shubh Suraksha Services (Fictional)",
+  "designation": "Security Guard",
+  "pay_month": "2026-10",
+  "date_as_printed": "31/10/2026",
+  "date": "2026-10-31",
+  "gross_monthly": 11500,
+  "net_monthly": 10453,
+  "annual_income": 138000,
+  "type": "salary_slip"
+ },
+ "confidence": {
+  "name": 1.0,
+  "name_hi": 1.0,
+  "employer": 1.0,
+  "designation": 1.0,
+  "pay_month": 1.0,
+  "date": 1.0,
+  "gross_monthly": 1.0,
+  "net_monthly": 1.0,
+  "annual_income": 1.0
+ },
+ "notes": [
+  "annual_income derived as gross_monthly x 12"
+ ],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 25.4,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

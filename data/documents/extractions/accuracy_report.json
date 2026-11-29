@@ -1,0 +1,197 @@
+{
+ "overall_accuracy_pct": 99.5,
+ "correct": 186,
+ "fields": 187,
+ "target_pct": 90,
+ "passed": true,
+ "images": [
+  {
+   "image": "p1_happy/id_card.png",
+   "variant": "clean",
+   "correct": 11,
+   "fields": 11,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p1_happy/id_card_phone_photo.png",
+   "variant": "phone_photo",
+   "correct": 11,
+   "fields": 11,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p1_happy/ration_card.png",
+   "variant": "clean",
+   "correct": 20,
+   "fields": 20,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p1_happy/self_declaration.png",
+   "variant": "clean",
+   "correct": 9,
+   "fields": 9,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p2_name_mismatch/id_card.png",
+   "variant": "clean",
+   "correct": 11,
+   "fields": 11,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p2_name_mismatch/ration_card.png",
+   "variant": "clean",
+   "correct": 17,
+   "fields": 17,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p2_name_mismatch/ration_card_phone_photo.png",
+   "variant": "phone_photo",
+   "correct": 17,
+   "fields": 17,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p2_name_mismatch/salary_slip.png",
+   "variant": "clean",
+   "correct": 9,
+   "fields": 9,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p3_address_outdated/id_card.png",
+   "variant": "clean",
+   "correct": 11,
+   "fields": 11,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p3_address_outdated/ration_card.png",
+   "variant": "clean",
+   "correct": 17,
+   "fields": 17,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p3_address_outdated/salary_slip.png",
+   "variant": "clean",
+   "correct": 9,
+   "fields": 9,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p4_widow_no_income_cert/id_card.png",
+   "variant": "clean",
+   "correct": 11,
+   "fields": 11,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p4_widow_no_income_cert/ration_card.png",
+   "variant": "clean",
+   "correct": 14,
+   "fields": 14,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p4_widow_no_income_cert/self_declaration.png",
+   "variant": "clean",
+   "correct": 9,
+   "fields": 9,
+   "accuracy": 100.0,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": []
+  },
+  {
+   "image": "p4_widow_no_income_cert/death_certificate.png",
+   "variant": "clean",
+   "correct": 10,
+   "fields": 11,
+   "accuracy": 90.9,
+   "cached": false,
+   "model": "groq:qwen/qwen3.8-27b",
+   "is_specimen": true,
+   "low_confidence": [],
+   "misses": [
+    {
+     "field": "address",
+     "expected": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+     "got": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+     "confidence": 1.0
+    }
+   ]
+  }
+ ],
+ "errors": []
+}

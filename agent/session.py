@@ -33,7 +33,7 @@ class Session:
     def document_fields(self) -> dict[str, dict]:
         return {k: v.get("fields", {}) for k, v in self.documents.items()}
 
-    def state_block(self) -> str:
+    def state_block(self, extra: dict | None = None) -> str:
         """Compact state the model sees at the top of each user message."""
         docs = {k: {"fields": v.get("fields", {}), "low_confidence": v.get("low_confidence", [])}
                 for k, v in self.documents.items()}
@@ -44,7 +44,7 @@ class Session:
                    "open_issues": [i["reason"] for i in self.last_precheck.get("issues", [])][:8]}
         state = {"service_id": self.service_id, "stage": self.stage, "answers": self.answers,
                  "documents": docs, "last_precheck": pre,
-                 "application_id": (self.application or {}).get("id")}
+                 "application_id": (self.application or {}).get("id")} | (extra or {})
         return "[STATE] " + json.dumps(mask(state), ensure_ascii=False, separators=(",", ":"))
 
     def public(self) -> dict:

@@ -1,0 +1,59 @@
+{
+ "image_id": "1eab3718af0865e1",
+ "doc_type": "ration_card",
+ "doc_type_detected": "ration_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "card_number": "RC-DEMO-0002",
+  "card_type": "PHH",
+  "head_name": "Ramesh K. Verma",
+  "head_name_hi": "रमेश के. वर्मा",
+  "address": "House No. 7/118, Village Hariharpur Patti, Tehsil Mohanlalaganj, District Lucknow, Uttar Pradesh - 226301",
+  "address_hi": "मकान नं. 7/118, ग्राम हरिहरपुर पट्टी, तहसील मोहनलालगंज, जिला लखनऊ, उत्तर प्रदेश - 226301",
+  "pin": "226301",
+  "state": "Uttar Pradesh",
+  "members": [
+   {
+    "name": "Ramesh K. Verma",
+    "name_hi": "रमेश के. वर्मा",
+    "relation": "Self (Head)",
+    "age": 47
+   },
+   {
+    "name": "Geeta Verma",
+    "name_hi": "गीता वर्मा",
+    "relation": "Wife",
+    "age": 44
+   },
+   {
+    "name": "Ankit Verma",
+    "name_hi": "अंकित वर्मा",
+    "relation": "Son",
+    "age": 19
+   }
+  ]
+ },
+ "confidence": {
+  "card_number": 0.99,
+  "card_type": 0.99,
+  "head_name": 0.99,
+  "head_name_hi": 0.99,
+  "address": 0.98,
+  "address_hi": 0.98,
+  "pin": 0.99,
+  "state": 0.99,
+  "members": 0.98
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 26.3,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

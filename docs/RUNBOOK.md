@@ -1,42 +1,77 @@
 # Runbook
 
-How to install, configure and run Kaagaz. All commands run from the repo root (`Kaagaz/`).
+Kaagaz runs **only with Docker Compose**: one command builds and starts everything, with no local Python
+setup. All commands run from the repo root (`Kaagaz/`).
 
 ## 1. Prerequisites
-- Python ≥ 3.11 (developed on 3.13)
-- ffmpeg on `PATH` (audio conversion for speech-to-text)
-- Chrome (browser speech fallback)
+- Docker Desktop (or Docker Engine) with Compose v2: `docker compose version`
+- Chrome (browser speech fallback, Phase 6)
 
-## 2. Install
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-## 3. Configure keys
+## 2. Configure keys
 ```powershell
 Copy-Item .env.example .env
 ```
-Fill in at least `SARVAM_API_KEY` (https://indus.sarvam.ai) and `GEMINI_API_KEY` (https://aistudio.google.com).
-`GROQ_API_KEY` is an optional fallback.
+Fill in what you have; an empty value means "use the default".
 
-## 4. Check the install
+| Variable | Needed for | Where |
+|---|---|---|
+| `GEMINI_API_KEY` | agent LLM + vision (first choice) | https://aistudio.google.com — use a project **without billing** for the free tier; a billing project with no credit returns `402` |
+| `GROQ_API_KEY` | agent LLM + vision (fallback, free) | https://console.groq.com |
+| `SARVAM_API_KEY` | speech-to-text / text-to-speech (Phase 6) | https://indus.sarvam.ai |
+
+At least one of Gemini / Groq must work. `.env` is never copied into the image (`.dockerignore`); Compose passes
+it to the containers at run time.
+
+## 3. Start / stop
 ```powershell
-python -c "import fastapi, fastmcp; print('ok')"
+docker compose up --build -d --wait
+```
+| Service | URL | What |
+|---|---|---|
+| `govapi` | http://127.0.0.1:8010/docs | government platform: rule registry, applications, analytics, mock government APIs |
+| `mcp` | http://127.0.0.1:8011/mcp | dynamic MCP server (streamable HTTP) |
+| `agent` | http://127.0.0.1:8012/docs | citizen-facing API: `/session`, `/chat`, `/upload`, `/pdf`, `/status` |
+
+Services start in order (govapi → mcp → agent) on health checks. Inside Compose they reach each other at
+`http://govapi:8010` and `http://mcp:8011/mcp`.
+```powershell
+docker compose ps
+```
+```powershell
+docker compose logs -f agent
+```
+```powershell
+docker compose down
 ```
 
-## 5. Run services
-### Government platform (govapi) — port 8010
-```powershell
-uvicorn govapi.main:app --port 8010
-```
-- API docs: http://127.0.0.1:8010/docs
-- First start creates `data/govapi.db` and seeds it: `income_certificate` published, `widow_pension` draft,
-  plus fictional certificates.
-- Reset the database: `python -m govapi.seed`
+### Runtime data (named volumes)
+| Volume | Holds |
+|---|---|
+| `govapi-db` | SQLite: published specs, applications, analytics |
+| `uploads` | citizen photos (shared by agent and mcp) |
+| `cache` | extraction / TTS / PIN caches for uploads |
+| `output` | generated application PDFs |
+| `sessions` | conversation sessions |
 
-Try the mock e-District pull (real API Setu contract) — save the body to `pull.json` first:
+Reset everything (fresh seed: income certificate published, widow pension draft):
+```powershell
+docker compose down -v
+```
+
+## 4. Try it
+Live publish — within ~3 s the MCP server adds the `widow_pension__*` tools and sends `tools/list_changed`:
+```powershell
+curl.exe -X POST http://127.0.0.1:8010/services/widow_pension/publish
+```
+Rehearse a whole conversation by typing against the running agent (real LLM — read the replies):
+```powershell
+docker compose --profile tools run --rm tools python scripts/demo_chat.py p2_name_mismatch --agent http://agent:8012
+```
+Or by hand: `POST /session`, then `POST /chat` with `{"session_id": "...", "text": "मुझे आय प्रमाण पत्र बनवाना है"}`.
+Upload a photo with `POST /upload` (form fields `file`, `session_id`, `doc_type`) and pass
+`{"image_id", "doc_type"}` in `uploads` of the next `/chat`.
+
+Mock e-District pull (real API Setu contract) — save the body to `pull.json`:
 ```json
 {"txnId": "f7f1469c-29b0-4325-9dfc-c567200a70f7", "format": "pdf",
  "certificateParameters": {"ApplicationNo": "UPINC2026000102", "CertificateID": "INCER5512340988"}}
@@ -46,65 +81,51 @@ curl.exe -X POST http://127.0.0.1:8010/edistrictup/v3/incer/certificate -H "Cont
 ```
 Without the two headers it returns `401 {"error":"invalid_authentication",...}`.
 
-Environment variables (all optional): `GOVAPI_DB`, `GOVAPI_SEED_SPECS` (published at first start),
-`GOVAPI_SEED_DRAFTS` (drafts at first start), `GOVAPI_CLIENT_ID` / `GOVAPI_API_KEY` (mock credentials,
-default `kaagaz-demo-client` / `kaagaz-demo-key`).
-
-### Dynamic MCP server — port 8011
-Start govapi first, then:
+MCP over stdio (Claude Desktop / MCP Inspector):
 ```powershell
-python -m mcp_server
-```
-- Streamable HTTP endpoint: http://127.0.0.1:8011/mcp
-- stdio (Claude Desktop / MCP Inspector): `python -m mcp_server --transport stdio`
-- Within `KAAGAZ_POLL_SECONDS` (default 3) of a publish/unpublish on govapi, tools are added/removed and
-  `notifications/tools/list_changed` is sent. Watch the log line `tools changed: added widow_pension v1`.
-
-Environment variables (all optional): `GOVAPI_URL` (default `http://127.0.0.1:8010`), `KAAGAZ_SPEC_SOURCES`
-(`govapi`, `dir` or `govapi,dir`), `KAAGAZ_SPECS_DIR`, `KAAGAZ_POLL_SECONDS`, `MCP_HOST`, `MCP_PORT`, `MCP_PATH`.
-
-Try the live publish (second terminal):
-```powershell
-curl.exe -X POST http://127.0.0.1:8010/services/widow_pension/publish
+docker compose run --rm -i -T mcp python -m mcp_server --transport stdio
 ```
 
-### Agent backend — port 8012
-Start govapi and the MCP server first, then:
+## 5. Tests
 ```powershell
-uvicorn agent.main:app --port 8012
+docker compose --profile test run --rm tests
 ```
-API docs: http://127.0.0.1:8012/docs. Try a conversation by typing:
-```powershell
-curl.exe -X POST http://127.0.0.1:8012/session
-```
-Then `POST /chat` with `{"session_id": "...", "text": "मुझे आय प्रमाण पत्र बनवाना है"}`. Upload a document with
-`POST /upload` (form fields `file`, `session_id`, `doc_type`) and pass `{"image_id", "doc_type"}` in `uploads` of the
-next `/chat`. Needs a working `GEMINI_API_KEY` (free-tier project) or `GROQ_API_KEY`.
+No API keys are used (the test service blanks them). Covers the rules engine, the 4 personas, govapi + mock
+contracts, location, vision (fake model), the dynamic MCP server end to end, and the agent (UC1 + UC2 by typing
+with a scripted model). About 1 minute.
 
-_Web app: added in Phase 6._
+## 6. Maintenance scripts (`tools` profile)
+The `tools` container bind-mounts `./data` and `./scripts`, so results land in the repo.
+- Vision accuracy on the 15 SPECIMEN images; also fills the committed demo cache `data/documents/extractions/`
+  (add `--fresh` after changing the vision prompt):
+  ```powershell
+  docker compose --profile tools run --rm tools python scripts/check_extraction_accuracy.py
+  ```
+- Rebuild the UP location slice from the latest LGD mirror:
+  ```powershell
+  docker compose --profile tools run --rm tools python scripts/build_lgd_slice.py
+  ```
+- Regenerate the SPECIMEN documents:
+  ```powershell
+  docker compose --profile tools run --rm tools python scripts/generate_documents.py
+  ```
 
-### Location data (LGD)
-`data/lgd/up_lgd.json.gz` is committed, so nothing needs downloading. To rebuild it from the latest LGD mirror:
-```powershell
-pip install -r requirements-dev.txt
-python scripts/build_lgd_slice.py
-```
-PIN lookups are cached in `data/cache/pincode/` (git-ignored); without internet, LGD data is used instead.
+## 7. Configuration (optional, in `.env`)
+| Variable | Default | Meaning |
+|---|---|---|
+| `KAAGAZ_LLM_MODEL` / `KAAGAZ_LLM_FALLBACK_MODEL` | `gemini-3.8-flash` / `gemini-3.5-flash-lite` | agent LLM (Gemini) |
+| `KAAGAZ_GROQ_LLM_MODEL` | `openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b` | Groq models tried in order (separate free-tier budgets) |
+| `KAAGAZ_VISION_MODEL` / `KAAGAZ_VISION_FALLBACK_MODEL` / `KAAGAZ_GROQ_VISION_MODEL` | `gemini-3.8-flash` / `gemini-3.5-flash-lite` / `qwen/qwen3.8-27b` | document reading |
+| `KAAGAZ_MAX_TOOL_CALLS` / `KAAGAZ_TURN_TIMEOUT` | `8` / `45` | per-turn limits |
+| `KAAGAZ_POLL_SECONDS` | `3` | how fast published specs become tools |
+| `KAAGAZ_SPEC_SOURCES` / `KAAGAZ_SPECS_DIR` | `govapi` / `specs/` | where the MCP server reads specs from |
+| `GOVAPI_SEED_SPECS` / `GOVAPI_SEED_DRAFTS` | income certificate / widow pension | specs loaded on first start (`none` = nothing) |
+| `GOVAPI_CLIENT_ID` / `GOVAPI_API_KEY` | `kaagaz-demo-client` / `kaagaz-demo-key` | mock API Setu credentials |
 
-### Vision (document reading)
-Needs `GEMINI_API_KEY` in `.env` (free key: https://aistudio.google.com). Check accuracy on the 15 SPECIMEN images
-and fill the committed demo cache (re-run with `--fresh` after changing the prompt):
-```powershell
-python scripts/check_extraction_accuracy.py
-```
-Optional: `KAAGAZ_VISION_MODEL` (default `gemini-3.8-flash`), `KAAGAZ_VISION_FALLBACK_MODEL`
-(default `gemini-3.5-flash-lite`), `GROQ_API_KEY` + `KAAGAZ_GROQ_VISION_MODEL` (default `qwen/qwen3.8-27b`).
+A provider that fails with a billing/auth error (e.g. `402`) is skipped for 10 minutes; a rate limit (`429`) moves
+to the next provider for that call. If every model is unavailable, the agent answers from the tools (precheck fix,
+document checklist, or the next required question). Location data (`data/lgd/up_lgd.json.gz`) is committed and
+works offline; PIN lookups fall back to it without internet.
 
-## 6. Tests
-```powershell
-python -m pytest -q
-```
-No API keys needed. Covers rules engine units, the 4 personas against document ground truth, govapi + mock contract tests, and an end-to-end MCP smoke test that starts govapi and the MCP server itself on spare ports (about 15 s; set `KAAGAZ_SKIP_SMOKE=1` to skip it).
-
-## 7. Demo
+## 8. Demo
 _See Phase 8._

@@ -2,7 +2,7 @@
 
 Short ADR-style log. Newest at the bottom.
 
-## 2026-11-29 — Python 3.13 virtualenv inside the repo
+## 2026-11-29 — Python 3.13 virtualenv inside the repo (SUPERSEDED: Docker Compose only, see below)
 - **Decision:** `py -3.13 -m venv .venv` in `Kaagaz/` (git-ignored).
 - **Reason:** 3.13 is the default interpreter on the dev machine; every pinned library installs cleanly on it.
 - **Rejected:** system Python (pollutes global packages), conda (extra tooling).
@@ -131,3 +131,25 @@ Short ADR-style log. Newest at the bottom.
   for the 15 demo images only, labelled `groundtruth-replay`, never cached.
 - **Reason:** end-to-end tests run the MCP server as a separate process, where a test double cannot be injected;
   replay results must never be mistaken for (or committed as) real extractions.
+
+## 2026-11-29 — Docker Compose is the only way to run Kaagaz
+- **Decision:** one image (`Dockerfile`) for all Python services; `docker compose up --build -d --wait` starts
+  govapi → mcp → agent; tests run with `docker compose --profile test run --rm tests`; maintenance scripts with the
+  `tools` profile. The local venv was deleted.
+- **Reason:** the team's requirement — easy, identical deployment on any machine (finale laptop, a server), no
+  Python setup, system libraries (libraqm for Hindi, ffmpeg for audio) guaranteed. The image build fails if Hindi
+  shaping is missing.
+- **Rejected:** venv + per-service terminals (fragile, OS-dependent).
+
+## 2026-11-29 — Free-tier LLM budget: slim context, model chain, deterministic fallback
+- **Decision:** send the model slim schemas for session-filled tools, only what was said in past turns, and only
+  the active service's tools; chain Groq models with separate budgets; when every model is unavailable, answer
+  from the tools (precheck fix, checklist, next required question).
+- **Reason:** Groq's free tier allows 8K tokens/min per model and Gemini's key has no credit; the citizen must
+  never hit a dead end, and the facts come from deterministic tools anyway.
+
+## 2026-11-29 — Vision prompt says the documents are fictional
+- **Decision:** the system prompt states every demo document is a fictional SPECIMEN with masked numbers; the
+  identity-card hint no longer mentions Aadhaar.
+- **Reason:** `qwen3.8-27b` returned every identity-card field empty (a refusal); with the clarification it reads
+  all 11 fields correctly. Overall accuracy went from 67.9% to 99.5%.

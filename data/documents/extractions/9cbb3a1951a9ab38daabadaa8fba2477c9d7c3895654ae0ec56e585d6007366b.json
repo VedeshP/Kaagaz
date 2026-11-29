@@ -1,0 +1,42 @@
+{
+ "image_id": "33e750049ba19e87",
+ "doc_type": "self_declaration",
+ "doc_type_detected": "self_declaration",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Anil Kumar Yadav",
+  "name_hi": "अनिल कुमार यादव",
+  "relation": "son of Ramsewak Yadav",
+  "address": "House No. 42, Village Chandanpur Tola, Tehsil Sidhauli, District Sitapur, Uttar Pradesh - 261303",
+  "address_hi": "मकान नं. 42, ग्राम चंदनपुर टोला, तहसील सिधौली, जिला सीतापुर, उत्तर प्रदेश - 261303",
+  "annual_income": 72000,
+  "income_sources": "Agriculture, Labour",
+  "date_as_printed": "20/11/2026",
+  "date": "2026-11-20",
+  "place": "सिधौली",
+  "type": "self_declaration"
+ },
+ "confidence": {
+  "name": 0.98,
+  "name_hi": 0.98,
+  "relation": 0.98,
+  "address": 0.95,
+  "address_hi": 0.95,
+  "annual_income": 0.98,
+  "income_sources": 0.98,
+  "date": 0.98,
+  "place": 0.98
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 25.3,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

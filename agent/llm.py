@@ -20,6 +20,8 @@ from typing import Any, Protocol
 
 import httpx
 
+from common import breaker
+
 from . import config
 
 log = logging.getLogger("kaagaz.llm")
@@ -154,6 +156,8 @@ class GroqLLM:
         if not key:
             raise RuntimeError("GROQ_API_KEY not set")
         body = {"model": self.model, "temperature": 0.3, "messages": self._messages(system, messages)}
+        if self.model.startswith("openai/gpt-oss"):
+            body["reasoning_effort"] = "low"  # reasoning tokens count against the per-minute budget
         if tools:
             body["tools"] = [{"type": "function", "function": {
                 "name": t["name"], "description": t["description"][:1000],
@@ -169,6 +173,9 @@ class GroqLLM:
 
 # ---------- fallback ----------
 
+RATE_LIMIT_WAIT = 8.0
+
+
 class FallbackLLM:
     """Tries each provider in order; the first that answers wins for this call."""
 
@@ -177,14 +184,25 @@ class FallbackLLM:
         self.name = " > ".join(p.name for p in providers)
         self.last_errors: list[str] = []
 
-    async def complete(self, system: str, messages: list[dict], tools: list[dict]) -> Reply:
+    async def complete(self, system: str, messages: list[dict], tools: list[dict],
+                       retry_on_rate_limit: bool = True) -> Reply:
         self.last_errors = []
         for p in self.providers:
+            if breaker.is_dead(p.name) and p is not self.providers[-1]:
+                continue  # failed recently with a billing/auth error; try the next one
             try:
                 return await p.complete(system, messages, tools)
             except Exception as e:  # noqa: BLE001 - any provider failure falls through
+                breaker.record_failure(p.name, e)
                 self.last_errors.append(f"{p.name}: {type(e).__name__}: {str(e)[:200]}")
                 log.warning("LLM provider failed: %s", self.last_errors[-1])
+        if retry_on_rate_limit and any("429" in e for e in self.last_errors):
+            await asyncio.sleep(RATE_LIMIT_WAIT)  # free-tier per-minute budgets refill quickly
+            errors = self.last_errors
+            try:
+                return await self.complete(system, messages, tools, retry_on_rate_limit=False)
+            except RuntimeError:
+                self.last_errors = errors + self.last_errors
         raise RuntimeError("all LLM providers failed: " + " | ".join(self.last_errors))
 
 
@@ -210,5 +228,5 @@ class ScriptedLLM:
 def default_llm() -> FallbackLLM:
     providers: list[LLM] = [GeminiLLM(config.LLM_MODEL), GeminiLLM(config.LLM_FALLBACK_MODEL)]
     if os.getenv("GROQ_API_KEY"):
-        providers.append(GroqLLM(config.GROQ_LLM_MODEL))
+        providers += [GroqLLM(m) for m in config.GROQ_LLM_MODELS]
     return FallbackLLM(providers)

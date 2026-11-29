@@ -1,0 +1,44 @@
+{
+ "image_id": "d686adeabee22706",
+ "doc_type": "salary_slip",
+ "doc_type_detected": "salary_slip",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Pradeep Singh Chauhan",
+  "name_hi": "प्रदीप सिंह चौहान",
+  "employer": "Ganga Kirana Mart (Fictional)",
+  "designation": "Store Helper",
+  "pay_month": "2026-03",
+  "date_as_printed": "31/03/2026",
+  "date": "2026-03-31",
+  "gross_monthly": 9000,
+  "net_monthly": 8152,
+  "annual_income": 108000,
+  "type": "salary_slip"
+ },
+ "confidence": {
+  "name": 1.0,
+  "name_hi": 1.0,
+  "employer": 1.0,
+  "designation": 1.0,
+  "pay_month": 1.0,
+  "date": 1.0,
+  "gross_monthly": 1.0,
+  "net_monthly": 1.0,
+  "annual_income": 1.0
+ },
+ "notes": [
+  "annual_income derived as gross_monthly x 12"
+ ],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 24.3,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

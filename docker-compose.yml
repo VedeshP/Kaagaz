@@ -1,0 +1,103 @@
+# Kaagaz: the whole system with one command.
+#   docker compose up --build -d          -> govapi :8010, MCP :8011, agent :8012
+#   docker compose --profile test run --rm tests
+# Keys come from .env (copy .env.example). Data that changes at runtime lives in named volumes.
+
+x-kaagaz: &kaagaz
+  build: .
+  image: kaagaz:latest
+  env_file:
+    - path: .env
+      required: false
+  restart: unless-stopped
+  environment: &env
+    GOVAPI_URL: http://govapi:8010
+    GOVAPI_DB: /app/var/govapi.db
+    KAAGAZ_MCP_URL: http://mcp:8011/mcp
+    MCP_HOST: 0.0.0.0
+    MCP_PORT: "8011"
+
+services:
+  govapi:
+    <<: *kaagaz
+    command: ["python", "-m", "uvicorn", "govapi.main:app", "--host", "0.0.0.0", "--port", "8010"]
+    ports: ["8010:8010"]
+    volumes:
+      - govapi-db:/app/var
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8010/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mcp:
+    <<: *kaagaz
+    command: ["python", "-m", "mcp_server"]
+    ports: ["8011:8011"]
+    depends_on:
+      govapi: {condition: service_healthy}
+    volumes: &shared
+      - uploads:/app/data/uploads
+      - cache:/app/data/cache
+    healthcheck:
+      # The MCP endpoint answers a bare GET with 4xx; any HTTP answer means it is up.
+      test: ["CMD", "python", "-c", "import urllib.request as u, urllib.error as e\ntry: u.urlopen('http://localhost:8011/mcp', timeout=2)\nexcept e.HTTPError: pass"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+
+  agent:
+    <<: *kaagaz
+    command: ["python", "-m", "uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8012"]
+    ports: ["8012:8012"]
+    depends_on:
+      mcp: {condition: service_healthy}
+    volumes:
+      - uploads:/app/data/uploads
+      - cache:/app/data/cache
+      - output:/app/data/output
+      - sessions:/app/data/sessions
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8012/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  # Test suite (starts its own govapi + MCP inside the container on spare ports; no keys needed).
+  tests:
+    <<: *kaagaz
+    profiles: ["test"]
+    restart: "no"
+    environment:
+      <<: *env
+      GROQ_API_KEY: ""
+      GEMINI_API_KEY: ""
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+
+  # Maintenance scripts that write back into the repo's data/ folder, e.g.
+  #   docker compose --profile tools run --rm tools python scripts/check_extraction_accuracy.py
+  #   docker compose --profile tools run --rm tools python scripts/build_lgd_slice.py
+  #   docker compose --profile tools run --rm tools python scripts/demo_chat.py p2_name_mismatch --agent http://agent:8012
+  tools:
+    <<: *kaagaz
+    build:
+      context: .
+      args: {INSTALL_DEV: "1"}
+    image: kaagaz-tools:latest
+    profiles: ["tools"]
+    restart: "no"
+    user: root
+    volumes:
+      - ./data:/app/data
+      - ./scripts:/app/scripts
+    command: ["bash"]
+
+volumes:
+  govapi-db:
+  uploads:
+  cache:
+  output:
+  sessions:

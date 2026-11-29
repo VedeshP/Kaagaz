@@ -1,0 +1,45 @@
+{
+ "image_id": "526d4bd7c94817c8",
+ "doc_type": "aadhaar",
+ "doc_type_detected": "identity_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "name": "Shanti Devi",
+  "name_hi": "शान्ति देवी",
+  "dob_as_printed": "02/06/1974",
+  "dob": "1974-06-02",
+  "gender": "Female",
+  "relation": "Husband: Late Ramnaresh",
+  "relation_hi": "पति: स्व. रामनरेश",
+  "address": "House No. 15, Village Saraiya Malik, Tehsil Nawabganj, District Barabanki, Uttar Pradesh - 225001",
+  "address_hi": "मकान नं. 15, ग्राम सरैया मलिक, तहसील नवाबगंज, जिला बाराबंकी, उत्तर प्रदेश - 225001",
+  "pin": "225001",
+  "state": "Uttar Pradesh",
+  "id_number": "XXXX XXXX 0004"
+ },
+ "confidence": {
+  "name": 1.0,
+  "name_hi": 1.0,
+  "dob": 1.0,
+  "gender": 1.0,
+  "relation": 1.0,
+  "relation_hi": 1.0,
+  "address": 1.0,
+  "address_hi": 1.0,
+  "pin": 1.0,
+  "state": 1.0,
+  "id_number": 1.0
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 26.2,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

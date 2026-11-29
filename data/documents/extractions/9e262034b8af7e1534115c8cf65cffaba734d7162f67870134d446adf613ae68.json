@@ -1,0 +1,59 @@
+{
+ "image_id": "128960f16b072821",
+ "doc_type": "ration_card",
+ "doc_type_detected": "ration_card",
+ "doc_type_matches": true,
+ "is_specimen": true,
+ "legibility": "good",
+ "fields": {
+  "card_number": "RC-DEMO-0003",
+  "card_type": "PHH",
+  "head_name": "Pradeep Singh Chauhan",
+  "head_name_hi": "प्रदीप सिंह चौहान",
+  "address": "House No. 3, Village Belwariya Khurd, Tehsil Pindra, District Varanasi, Uttar Pradesh - 221206",
+  "address_hi": "मकान नं. 3, ग्राम बेलवारीया खुर्द, तहसील पिंडरा, जिला वाराणसी, उत्तर प्रदेश - 221206",
+  "pin": "221206",
+  "state": "Uttar Pradesh",
+  "members": [
+   {
+    "name": "Pradeep Singh Chauhan",
+    "name_hi": "प्रदीप सिंह चौहान",
+    "relation": "Self (Head)",
+    "age": 36
+   },
+   {
+    "name": "Reena Chauhan",
+    "name_hi": "रीना चौहान",
+    "relation": "Wife",
+    "age": 33
+   },
+   {
+    "name": "Aarav Chauhan",
+    "name_hi": "आरव चौहान",
+    "relation": "Son",
+    "age": 8
+   }
+  ]
+ },
+ "confidence": {
+  "card_number": 0.98,
+  "card_type": 0.98,
+  "head_name": 0.98,
+  "head_name_hi": 0.98,
+  "address": 0.98,
+  "address_hi": 0.98,
+  "pin": 0.98,
+  "state": 0.98,
+  "members": 0.98
+ },
+ "notes": [],
+ "missing": [],
+ "low_confidence": [],
+ "model": "groq:qwen/qwen3.8-27b",
+ "prompt_version": "v2",
+ "seconds": 25.2,
+ "fallback_errors": [
+  "gemini:gemini-3.8-flash: skipped (failed recently with a billing/auth error)",
+  "gemini:gemini-3.5-flash-lite: skipped (failed recently with a billing/auth error)"
+ ]
+}

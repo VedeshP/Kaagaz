@@ -5,7 +5,8 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 | Phase | Item | Status |
 |---|---|---|
 | 0 Setup | Repo layout, requirements, `.env.example`, docs, README skeleton | ✅ |
-| 0 Setup | API keys in local `.env` (Sarvam, Gemini, optional Groq) | ⬜ (user) |
+| 0 Setup | Docker Compose as the only run path (build, run, tests, tools) | ✅ |
+| 0 Setup | API keys in local `.env` | ✅ Groq + Sarvam; Gemini key has no credit (402) |
 | 1 Rules + gov core | `common/spec.py` RuleSpec + `specs/SCHEMA.md` + 2 YAML specs | ✅ |
 | 1 Rules + gov core | `rules/` checks (name/address/dob/field/recency/value/eligibility/prerequisite) | ✅ |
 | 1 Rules + gov core | `govapi/` spec registry, applications, analytics | ✅ |
@@ -18,16 +19,18 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 | 3 Data | LGD UP slice, Hindi aliases, `resolve_location`, `validate_pincode` | ✅ |
 | 3 Data | Personas + SPECIMEN documents + `index.json` | ✅ (agent-reviewed; human sign-off on contact sheet pending) |
 | 4 Vision | `extract_document`, `compare_documents`, MCP tools, cache, offline tests | ✅ |
-| 4 Vision | Live Gemini call + accuracy ≥ 90% on 15 images + committed demo cache | ⬜ (key's project has no credit: 402) |
+| 4 Vision | Live extraction + accuracy ≥ 90% on 15 images + committed demo cache | ✅ 99.5% (Groq) |
 | 5 Agent | `/chat` loop, session state, Hindi prompt, `/upload`, PDF, UC1 + UC2 by typing (scripted LLM) | ✅ |
-| 5 Agent | UC1 + UC2 with a live LLM | ⬜ (needs a working Gemini or Groq key) |
+| 5 Agent | UC2 with a live LLM (Groq free tier, in Docker) | ✅ |
+| 5 Agent | Conversation quality on a stronger model (free-tier Gemini key) | ⬜ |
 | 6 Voice + web | `/stt`, `/tts`, citizen web app | ⬜ |
 | 7 Console | Services, rule editor, publish, applications, insights | ⬜ |
 | 8 Demo | Precache, offline test, one-command run, README, video, deck | ⬜ |
 
 ## Known issues
-- Gemini key in `.env` returns `402 prepayment credits depleted` (billing-enabled AI Studio project).
-  Vision and agent LLM calls are untested live until a free-tier Gemini key or a Groq key is added.
+- Gemini key in `.env` returns `402 prepayment credits depleted`; everything runs on Groq's free tier,
+  whose 8K tokens/min per model causes occasional rate-limited turns (handled by fallbacks). On Groq the
+  model sometimes asks optional questions or numbers its options. A free-tier Gemini key should fix both.
 - Persona names differ from the master plan text (plan: Sunil Yadav / Sunita Devi; data: Anil Kumar Yadav /
   Shanti Devi). Data wins; update pitch/demo script to match.
 - SARAL mock field names are assumed (real paths only) — labelled `mock_shape: assumed`.
@@ -36,5 +39,4 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 - ⚠️ Rule facts still to verify on official portals: income-certificate fee/SLA, widow-pension income limit.
 
 ## Next up
-- Working key → `python scripts/check_extraction_accuracy.py` (fills demo cache) and a live UC1/UC2 chat.
 - Phase 6: voice (`/stt` Sarvam + browser fallback, `/tts`) and the citizen web app. Needs `SARVAM_API_KEY`.
