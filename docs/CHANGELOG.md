@@ -2,6 +2,25 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Phase 2 — Dynamic MCP server] — 2026-11-29 IST
+### Added
+- `mcp_server/generator.py`: builds `<service>__questions | required_documents | eligibility | precheck |
+  submit` from a RuleSpec, with input schemas derived from the spec (question keys → answer fields,
+  document ids/fields → document fields). `questions` returns the next unanswered question(s);
+  `submit` re-runs precheck and refuses while there are blocking errors.
+- `mcp_server/watcher.py`: polls govapi for published specs every `KAAGAZ_POLL_SECONDS`, adds / replaces /
+  removes tools, then sends `notifications/tools/list_changed` to both 2026-07-28 listen streams and
+  handshake-era sessions (`SessionTracker`). Mounts the e-District pull tools (`edistrictup_*`) generated
+  from govapi's OpenAPI. Reports each distinct precheck outcome (codes only) to govapi analytics.
+- `mcp_server/server.py`: generic tools `list_services`, `resolve_prerequisites` (with `held_certificates`),
+  `verify_certificate`, `get_application_status`; HTTP (`:8011/mcp`) and stdio transports.
+- `tests/test_mcp_smoke.py`: starts govapi + MCP as subprocesses on spare ports with a temp DB and runs the
+  whole flow through a real MCP client (mismatch → Hindi fix, submit, approve, verify, live publish →
+  list_changed → new tools, prerequisites, unpublish → tools removed, analytics).
+### Notes for teammates
+- Start govapi first (`:8010`), then `python -m mcp_server`. If govapi is down, the MCP server keeps its
+  current tools and retries.
+
 ## [Phase 1 — Rule spec + rules engine + gov platform core] — 2026-11-29 IST
 ### Added
 - `common/spec.py`: Pydantic `RuleSpec` (questions, required docs with `one_of`, checks, eligibility,

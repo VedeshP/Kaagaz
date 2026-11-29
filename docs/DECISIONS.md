@@ -55,3 +55,15 @@ Short ADR-style log. Newest at the bottom.
 - **Decision:** mirror the real UMANG/SARAL paths; use a UMANG-style envelope (`rs/rc/rd/pd`) with assumed
   field names, labelled `mock_shape: assumed` in every response.
 - **Reason:** the operation schemas are not readable without a subscription.
+
+## 2026-11-29 — MCP server on port 8011; location/vision/PDF tools land with their phases
+- **Decision:** streamable HTTP on `127.0.0.1:8011/mcp` (next to govapi on 8010). `resolve_location` and
+  `validate_pincode` are added in Phase 3 (they need the LGD slice and PIN cache), `extract_document` and
+  `compare_documents` in Phase 4, `generate_application_pdf` in Phase 5.
+- **Reason:** keep each tool backed by real data the moment it appears; no placeholder tools for the agent to misuse.
+
+## 2026-11-29 — Analytics: one report per distinct precheck input
+- **Decision:** the MCP server reports a precheck outcome to `/analytics/precheck-events` once per distinct
+  (service, answers, documents) — codes, reasons and severities only, no values.
+- **Reason:** agents may re-run the same precheck several times in a conversation; counting each would skew
+  "where citizens get stuck". No PII leaves the session.

@@ -1,0 +1,155 @@
+"""Kaagaz dynamic MCP server.
+
+- Generates five tools per published service from its rule spec (govapi `GET /services`
+  and/or a specs directory).
+- Hot-reloads: polls for new / changed / withdrawn specs, re-registers tools without a
+  restart, then sends `notifications/tools/list_changed`.
+- Mounts the real-contract e-District certificate pull tools generated from govapi's OpenAPI.
+- Generic tools: list_services, resolve_prerequisites, verify_certificate, get_application_status.
+
+Run:  python -m mcp_server                       (streamable HTTP on :8011/mcp)
+      python -m mcp_server --transport stdio     (Claude Desktop / MCP Inspector)
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+import sys
+import uuid
+from contextlib import asynccontextmanager
+from typing import Literal
+
+import httpx2
+from fastmcp import FastMCP
+
+from rules.services import resolve_prerequisites as plan_prerequisites
+
+from . import config, generator
+from .watcher import ServiceRegistry, SessionTracker
+
+log = logging.getLogger("kaagaz.mcp")
+http = httpx2.AsyncClient(base_url=config.GOVAPI_URL, timeout=15)
+sessions = SessionTracker()
+
+
+@asynccontextmanager
+async def lifespan(server: FastMCP):
+    await registry.refresh()
+    task = asyncio.create_task(registry.poll_forever())
+    try:
+        yield {}
+    finally:
+        task.cancel()
+
+
+mcp = FastMCP(
+    "kaagaz",
+    instructions=(
+        "Kaagaz caseworker tools for Uttar Pradesh government services. Only use facts returned by "
+        "these tools; never invent rules. Start with list_services, then resolve_prerequisites. For each "
+        "service use <id>__questions (one question at a time) and <id>__required_documents to collect "
+        "data, <id>__precheck to find problems BEFORE submitting, then <id>__submit. Verify existing "
+        "certificates with verify_certificate. The tool list changes when departments publish services."
+    ),
+    middleware=[sessions],
+    lifespan=lifespan,
+)
+registry = ServiceRegistry(mcp, sessions, http)
+
+
+def _service_summary(spec) -> dict:
+    return {"id": spec.id, "name_en": spec.name, "name_hi": spec.name_hi, "authority": spec.authority,
+            "description": spec.description, "version": spec.version, "prerequisites": spec.prerequisites,
+            "issues_certificate": spec.issues_certificate, "sla_days": spec.sla_days,
+            "fee_inr": spec.fee_inr, "tools": generator.tool_names(spec.id)}
+
+
+@mcp.tool
+def list_services(lang: Literal["hi", "en"] = "hi") -> dict:
+    """List the government services Kaagaz can help with right now, and their tool names.
+
+    If the citizen's need is not in this list, say honestly that Kaagaz cannot help with it yet.
+    """
+    services = [_service_summary(s) for s in registry.specs.values()]
+    return {"lang": lang, "count": len(services), "services": services}
+
+
+@mcp.tool
+def resolve_prerequisites(service_id: str, held_certificates: list[str] | None = None) -> dict:
+    """Ordered plan of services to complete for `service_id`: prerequisites first, target last.
+
+    `held_certificates` = service ids whose certificate the citizen already has (verify them with
+    verify_certificate and pass them as prerequisite_refs to precheck/submit).
+    """
+    registry.get(service_id)  # clear error if unknown
+    plan = plan_prerequisites(service_id, registry.specs, held_certificates)
+    for step in plan["steps"]:
+        spec = registry.specs[step["service_id"]]
+        step["is_target"] = step["service_id"] == service_id
+        if not step["is_target"]:
+            step["if_already_have"] = (
+                f"verify_certificate(doctype='{spec.issues_certificate}', application_no=..., certificate_id=...)"
+                if spec.issues_certificate else "ask for the issued document")
+            step["otherwise"] = f"apply first: {step['service_id']}__questions ... {step['service_id']}__submit"
+    return plan
+
+
+@mcp.tool
+async def verify_certificate(
+    doctype: Literal["incer", "ctcer", "dmcer", "btcer", "dtcer", "dpicr"],
+    application_no: str,
+    certificate_id: str,
+) -> dict:
+    """Verify an issued UP e-District certificate via the API Setu pull contract.
+
+    doctype: income=incer, caste=ctcer, domicile=dmcer, birth=btcer, death=dtcer, disability=dpicr.
+    Returns the certificate data plus `as_document` (pass as documents.<id>) and
+    `as_prerequisite_ref` (pass in prerequisite_refs).
+    """
+    body = {"txnId": str(uuid.uuid4()), "format": "json",
+            "certificateParameters": {"ApplicationNo": application_no, "CertificateID": certificate_id}}
+    resp = await http.post(f"/edistrictup/v3/{doctype}/certificate", json=body, headers=config.APISETU_HEADERS)
+    data = resp.json()
+    if resp.status_code != 200:
+        return {"verified": False, "status": resp.status_code, **data}
+    cert = data["certificateData"]
+    return {
+        "verified": True, **data,
+        "as_document": cert | {"certificate_number": data["CertificateID"], "issue_date": data["issuedOn"]},
+        "as_prerequisite_ref": {"ApplicationNo": data["ApplicationNo"], "CertificateID": data["CertificateID"]},
+    }
+
+
+@mcp.tool
+async def get_application_status(application_id: str) -> dict:
+    """Status of a submitted application (submitted / under_review / approved / rejected),
+    with history and officer remarks (e.g. the rejection reason and what to fix)."""
+    resp = await http.get(f"/applications/{application_id}")
+    if resp.status_code == 404:
+        return {"found": False, "application_id": application_id}
+    resp.raise_for_status()
+    app = resp.json()
+    return {"found": True, **{k: app[k] for k in ("id", "service_id", "status", "status_hi", "reason",
+                                                  "certificate", "history", "updated_at")}}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Kaagaz dynamic MCP server")
+    parser.add_argument("--transport", choices=["http", "stdio"], default="http")
+    parser.add_argument("--host", default=config.MCP_HOST)
+    parser.add_argument("--port", type=int, default=config.MCP_PORT)
+    parser.add_argument("--path", default=config.MCP_PATH)
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx2").setLevel(logging.WARNING)  # silence per-poll request logs
+    if args.transport == "stdio":
+        mcp.run("stdio", show_banner=False)
+    else:
+        mcp.run("http", host=args.host, port=args.port, path=args.path, show_banner=False)
+
+
+if __name__ == "__main__":
+    main()
