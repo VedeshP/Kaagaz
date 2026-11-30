@@ -126,7 +126,7 @@ flowchart LR
 - Services: Income Certificate and Widow Pension for Uttar Pradesh. The files in `specs/samples/` are demo data.
 - Rule values (fees, days, income limits) come from public pages and still need checking with the departments.
 - Government APIs are mocks. Nothing is sent to any government system.
-- Checked in Chromium. Safari, Firefox and a real phone microphone are not tested yet.
+- Checked in Chromium. Safari, Firefox, and a real phone microphone haven't been tested yet.
 - Internet is needed for live speech and for understanding answers.
 
 ## Data notice
