@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from vision import store as image_store
@@ -205,6 +206,16 @@ async def status(application_id: str) -> dict:
     return await agent().mcp.call("get_application_status", {"application_id": application_id})
 
 
+WEB = config.ROOT / "web"
+
+
 @app.get("/", include_in_schema=False)
-def root() -> RedirectResponse:
-    return RedirectResponse("/docs")
+def root():
+    """The citizen web app (web/index.html) once it exists; the API docs until then."""
+    index = WEB / "index.html"
+    return FileResponse(index) if index.exists() else RedirectResponse("/docs")
+
+
+# Static assets of the citizen app (web/), served from the same origin as the API so the browser
+# allows the microphone on localhost without CORS or https setup. Mounted last: API routes win.
+app.mount("/", StaticFiles(directory=WEB, html=True, check_dir=False), name="web")

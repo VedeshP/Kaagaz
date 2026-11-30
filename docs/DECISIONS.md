@@ -167,3 +167,18 @@ Short ADR-style log. Newest at the bottom.
   (committed).
 - **Reason:** the browser needs a plain URL; the finale may have bad Wi-Fi, and the greeting, every spec question,
   the checklists and the persona fixes then play instantly with zero TTS calls.
+
+## 2026-11-30 — Facts are spoken from tools; the model handles conversation
+- **Decision:** after a submission or a precheck the reply is built from tool results (number, fee, office, days,
+  fix texts); the next interview question comes from the spec; prerequisites switch services deterministically;
+  every citizen message is passed through a forced `save_answers` extraction.
+- **Reason:** live runs on small free models invented a ₹100 fee, dropped answers, asked several questions at once
+  and skipped the prerequisite. Citizens act on what Kaagaz says, so facts and flow must not depend on the model.
+  The model still handles free-form talk: greetings, explanations, follow-up questions, out-of-scope requests.
+- **Bonus:** these sentences are stable, so their audio is pre-rendered and plays instantly.
+
+## 2026-11-30 — Frontend served from the containers
+- **Decision:** the citizen app lives in `web/` (served at the agent's `/`), the officer console in
+  `govapi/static/console/` (served at govapi's `/console/`), both bind-mounted.
+- **Reason:** same origin as the APIs (no CORS, relative URLs), microphone allowed on localhost, and still one
+  `docker compose up` to run everything.

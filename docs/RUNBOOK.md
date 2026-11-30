@@ -28,9 +28,9 @@ docker compose up --build -d --wait
 ```
 | Service | URL | What |
 |---|---|---|
-| `govapi` | http://127.0.0.1:8010/docs | government platform: rule registry, applications, analytics, mock government APIs |
+| `govapi` | http://127.0.0.1:8010/console/ (officer console) · /docs | government platform: rule registry, applications, analytics, mock government APIs |
 | `mcp` | http://127.0.0.1:8011/mcp | dynamic MCP server (streamable HTTP) |
-| `agent` | http://127.0.0.1:8012/docs | citizen-facing API: `/session`, `/chat`, `/voice`, `/stt`, `/tts`, `/upload`, `/pdf`, `/status` (contract: `docs/FRONTEND_API.md`) |
+| `agent` | http://127.0.0.1:8012/ (citizen app from `web/`) · /docs | citizen-facing API: `/session`, `/chat`, `/voice`, `/stt`, `/tts`, `/upload`, `/pdf`, `/status` (contract: `docs/FRONTEND_API.md`) |
 
 Services start in order (govapi → mcp → agent) on health checks. Inside Compose they reach each other at
 `http://govapi:8010` and `http://mcp:8011/mcp`.
@@ -65,8 +65,10 @@ curl.exe -X POST http://127.0.0.1:8010/services/widow_pension/publish
 ```
 Rehearse a whole conversation by typing against the running agent (real LLM — read the replies):
 ```powershell
-docker compose --profile tools run --rm tools python scripts/demo_chat.py p2_name_mismatch --agent http://agent:8012
+docker compose --profile tools run --rm tools python scripts/demo_chat.py p2_name_mismatch --agent http://agent:8012 --govapi http://govapi:8010
 ```
+Scenarios: `p1_happy` (UC1 + officer rejection + status, UC10), `p2_name_mismatch` (UC2),
+`p4_widow_no_income_cert` (live publish UC9 + prerequisite UC4), `out_of_scope` (UC8).
 Or by hand: `POST /session`, then `POST /chat` with `{"session_id": "...", "text": "मुझे आय प्रमाण पत्र बनवाना है"}`.
 Upload a photo with `POST /upload` (form fields `file`, `session_id`, `doc_type`) and pass
 `{"image_id", "doc_type"}` in `uploads` of the next `/chat`.

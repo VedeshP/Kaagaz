@@ -180,3 +180,10 @@ def test_voice_turn_transcribes_then_chats(client, monkeypatch):
     monkeypatch.setattr(voice, "transcribe", silent)
     r = client.post("/voice", files={"audio": ("a.webm", b"x", "audio/webm")}, data={"session_id": sid})
     assert r.status_code == 400 and r.json()["error"] == "no_speech" and r.json()["audio_url"]
+
+
+def test_web_mount_does_not_shadow_api(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (200, 302, 307)
+    assert client.get("/health").json()["ok"] is True
+    assert client.post("/session", json={}).status_code == 200

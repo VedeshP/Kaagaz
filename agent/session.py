@@ -20,6 +20,7 @@ class Session:
     id: str
     lang: str = "hi"
     service_id: str | None = None
+    goal_service: str | None = None  # e.g. widow_pension while its prerequisite is being done
     stage: str = "start"
     answers: dict[str, Any] = field(default_factory=dict)
     # doc_id -> {"image_id", "fields", "confidence", "low_confidence", "doc_type_matches", ...}
@@ -42,7 +43,8 @@ class Session:
             pre = {"ok": self.last_precheck.get("ok"), "errors": self.last_precheck.get("errors"),
                    "warnings": self.last_precheck.get("warnings"),
                    "open_issues": [i["reason"] for i in self.last_precheck.get("issues", [])][:8]}
-        state = {"service_id": self.service_id, "stage": self.stage, "answers": self.answers,
+        state = {"service_id": self.service_id, "goal_service": self.goal_service, "stage": self.stage,
+                 "answers": self.answers,
                  "documents": docs, "last_precheck": pre,
                  "application_id": (self.application or {}).get("id")} | (extra or {})
         return "[STATE] " + json.dumps(mask(state), ensure_ascii=False, separators=(",", ":"))

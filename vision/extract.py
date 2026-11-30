@@ -249,6 +249,29 @@ def normalise(raw: dict, doc: DocType) -> dict:
             "low_confidence": sorted(f for f, c in confidence.items() if c < LOW_CONFIDENCE)}
 
 
+MAX_EDGE = 1600  # px; vision models downscale anyway, and a 12 MP phone photo is slow to send
+MAX_SEND_BYTES = 1_500_000
+
+
+def prepare_image(data: bytes, mime: str) -> tuple[bytes, str]:
+    """Phone photos -> upright JPEG with the long edge <= MAX_EDGE (small images pass through)."""
+    from io import BytesIO
+
+    from PIL import Image, ImageOps
+
+    try:
+        img = Image.open(BytesIO(data))
+        if max(img.size) <= MAX_EDGE and len(data) <= MAX_SEND_BYTES and mime in ("image/jpeg", "image/png"):
+            return data, mime
+        img = ImageOps.exif_transpose(img).convert("RGB")  # honour the phone's rotation flag
+        img.thumbnail((MAX_EDGE, MAX_EDGE))
+        out = BytesIO()
+        img.save(out, "JPEG", quality=88)
+        return out.getvalue(), "image/jpeg"
+    except Exception:  # noqa: BLE001 - unreadable here (e.g. HEIC): let the provider try the original
+        return data, mime
+
+
 # ---------- cache + entry point ----------
 
 def cache_key(data: bytes, doc_id: str) -> str:
@@ -278,13 +301,16 @@ def extract_document(image_id: str, doc_type: str, field_names: list[str] | None
 
     errors = []
     started = time.time()
+    # Demo images go to the model as they are (the replay provider identifies them by bytes);
+    # phone photos are downscaled first.
+    model_input = (data, mime) if image_id in store.demo_index() else prepare_image(data, mime)
     for provider in providers if providers is not None else default_providers():
         name = getattr(provider, "provider_name", None)
         if name and breaker.is_dead(name):
             errors.append(f"{name}: skipped (failed recently with a billing/auth error)")
             continue
         try:
-            raw, model = provider(data, mime, doc)
+            raw, model = provider(*model_input, doc)
             break
         except Exception as e:  # noqa: BLE001 - any provider failure falls through to the next
             if name:

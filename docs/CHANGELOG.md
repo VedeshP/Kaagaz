@@ -2,6 +2,36 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [End-to-end live check] — 2026-11-30 IST
+### Verified live (Docker, real LLM on Groq free tier, real Sarvam, real vision cache)
+- UC1 happy path: question by question → photos read → "सब कागज़ सही हैं" → submitted (`UP-INC-2026-000005`,
+  PDF) with fee ₹20, Tehsildar, 15 days from the spec.
+- UC2 name mismatch: ration card "Ramesh K. Verma" vs ID "Ramesh Kumar Verma" caught; Hindi affidavit fix spoken.
+- UC4 + UC9: widow pension published live → tools appear → "पहले आय प्रमाण पत्र" explanation → income certificate
+  interview starts with the pension kept as the goal.
+- UC8 out of scope: passport → honest "can't help yet", lists real services, suggests Tehsil / CSC.
+- UC10 status: "submitted", then after the officer rejects, the officer's reason read out.
+### Added
+- Deterministic prerequisite chain: `set_service` on a service with a missing prerequisite switches to the
+  prerequisite, keeps `goal_service`, returns the spec's explanation (`prerequisite` event); the explanation is
+  always spoken first; after the prerequisite is submitted the reply mentions the goal.
+- Forced answer capture (`capture_answers`): every citizen message during the interview goes through a small forced
+  `save_answers` call (Gemini `tool_config` ANY / Groq `tool_choice`), also right after the service is chosen.
+- Spoken outcomes from tools only (`outcome_phrase`): submission (number, fee, office, days, goal) and precheck (first
+  fix, or "all papers match", or the missing question) — the model once invented a ₹100 fee.
+- Interview turns ask the next required question from the spec (`next_step_phrase`), then the document checklist.
+- `normalize_choices`: spoken choice answers mapped to spec options (खेती → agriculture, गाँव → rural).
+- Status fallback (`status_phrase`) with the officer's reason; never asks questions after submission.
+- Phone photos downscaled to a 1600 px upright JPEG before vision (EXIF rotation honoured).
+- Static hosting: citizen app from `web/` at the agent's `/`, officer console from `govapi/static/console/` at
+  `/console/`, both bind-mounted for live editing.
+- `scripts/demo_chat.py`: live publish and officer-decision steps; scenarios for UC4, UC8, UC10.
+### Fixed
+- Replies are cut to the first question when the model asks several; date-format hints removed.
+- `required_documents` widow-pension crash (previous entry) confirmed fixed live.
+### Tests
+- 140 passing in Docker.
+
 ## [Phase 6a — Speech backend] — 2026-11-30 IST
 ### Added
 - `agent/voice.py`: Sarvam speech-to-text (`saaras:v4`, `mode=codemix`, 35 domain keyterms; any browser

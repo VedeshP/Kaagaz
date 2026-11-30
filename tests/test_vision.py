@@ -180,3 +180,20 @@ def test_compare_with_declared_answers():
                           {"applicant_name": "Sunil Singh", "dob": "12/03/1984"})
     verdicts = {p["kind"]: p["verdict"] for p in r["pairs"]}
     assert verdicts == {"name": "mismatch", "dob": "match"} and not r["consistent"]
+
+
+def test_phone_photos_are_downscaled_and_rotated():
+    from io import BytesIO
+
+    from PIL import Image
+
+    big = Image.new("RGB", (4000, 3000), "white")
+    exif = big.getexif()
+    exif[0x0112] = 6  # "rotate 90" flag, as phones write it
+    buf = BytesIO()
+    big.save(buf, "JPEG", exif=exif)
+    data, mime = ex.prepare_image(buf.getvalue(), "image/jpeg")
+    out = Image.open(BytesIO(data))
+    assert mime == "image/jpeg" and max(out.size) == 1600 and out.size[1] > out.size[0]  # upright portrait
+    small = (ROOT / "data" / "documents" / "p1_happy" / "id_card.png").read_bytes()
+    assert ex.prepare_image(small, "image/png") == (small, "image/png")

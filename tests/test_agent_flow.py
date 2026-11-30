@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent import config as agent_config
-from agent.core import Agent
+from agent.core import ALL_OK, Agent
 from agent.llm import GeminiLLM, GroqLLM, Reply, ScriptedLLM, clean_schema
 from agent.main import app
 from agent.mcp_client import MCP
@@ -138,7 +138,7 @@ def test_uc1_happy_path_by_typing(client_for, stack):
     assert len(_events(t3, "document")) == 3
     issues = _events(t3, "issues")[0]
     assert issues["ok"] is True and issues["issues"] == []
-    assert t3["reply"] == "सब कागज़ सही हैं।"
+    assert t3["reply"] == ALL_OK["hi"]  # spoken from the precheck result, not the model
 
     app_event = _events(t4, "application")[0]
     assert app_event["application"]["id"].startswith("UP-INC-") and app_event["next_steps"]["fee_inr"] == 20
@@ -291,3 +291,67 @@ def test_fallback_runs_precheck_when_documents_arrived(monkeypatch):
                 documents={"aadhaar": {"fields": {"name": "x"}}})
     reply = asyncio.run(agent.fallback_reply(s, [{"type": "document", "doc_id": "aadhaar"}]))
     assert reply == "शपथ पत्र लगाइए।" and mcp.calls == ["income_certificate__precheck"]
+
+
+def test_fallback_speaks_status_with_officer_reason():
+    import asyncio
+
+    agent = Agent(ScriptedLLM([]), FakeMCP())
+    s = Session(id="t", service_id="income_certificate", stage="submitted", application={"id": "UP-INC-2026-000001"})
+    status = {"id": "UP-INC-2026-000001", "status": "rejected", "status_hi": "अस्वीकृत", "reason": "हस्ताक्षर नहीं हैं।"}
+    reply = asyncio.run(agent.fallback_reply(s, [{"type": "status", "status": status}]))
+    assert reply.startswith("आपका आवेदन UP-INC-2026-000001: अस्वीकृत।") and "हस्ताक्षर नहीं हैं।" in reply
+
+
+def test_set_service_switches_to_missing_prerequisite(monkeypatch, specs):
+    import asyncio
+
+    agent = Agent(ScriptedLLM([]), FakeMCP())
+    all_specs = {k: v.model_dump(mode="json") for k, v in specs.items()}
+
+    async def spec(sid):
+        return all_specs[sid]
+    monkeypatch.setattr(agent, "_spec", spec)
+    s = Session(id="t")
+    events: list = []
+    res = asyncio.run(agent.dispatch(s, "set_service", {"service_id": "widow_pension"}, events))
+    assert res["service_id"] == "income_certificate" and s.goal_service == "widow_pension"
+    assert s.service_id == "income_certificate" and "आय प्रमाण पत्र" in res["message_hi"]
+    reply = asyncio.run(agent.fallback_reply(s, events))
+    assert reply.startswith(res["message_hi"]) and "आपका पूरा नाम क्या है?" in reply  # explanation + first question
+    res = asyncio.run(agent.dispatch(s, "set_service", {"service_id": "widow_pension",
+                                                        "already_have_prerequisites": True}, events))
+    assert res["service_id"] == "widow_pension" and s.goal_service is None
+
+
+def test_speakable_keeps_only_the_first_of_many_questions():
+    text = "आपकी जन्म तिथि क्या है? (YYYY-MM-DD)आपके पति का नाम क्या था?पति का देहांत कब हुआ? क्या शादी की है?"
+    assert speakable(text) == "आपकी जन्म तिथि क्या है?"
+
+
+def test_outcome_phrase_uses_tool_facts_only(monkeypatch, specs):
+    import asyncio
+
+    agent = Agent(ScriptedLLM([]), FakeMCP())
+    all_specs = {k: v.model_dump(mode="json") for k, v in specs.items()}
+
+    async def spec(sid):
+        return all_specs[sid]
+    monkeypatch.setattr(agent, "_spec", spec)
+    s = Session(id="t", service_id="income_certificate", goal_service="widow_pension")
+    events = [{"type": "application", "application": {"id": "UP-INC-2026-000009", "service_id": "income_certificate"},
+               "next_steps": {"authority": "Tehsildar", "fee_inr": 20.0, "sla_days": 15}, "goal_service": "widow_pension"}]
+    text = asyncio.run(agent.outcome_phrase(s, events))
+    assert "UP-INC-2026-000009" in text and "फ़ीस 20 रुपये" in text and "तहसीलदार" in text and "15 दिन" in text
+    assert all_specs["widow_pension"]["name_hi"] in text
+
+
+def test_normalize_choices():
+    from agent.core import normalize_choices
+    qs = [{"key": "income_source", "type": "choice", "options": ["agriculture", "salary", "business", "labour", "pension", "other"]},
+          {"key": "area_type", "type": "choice", "options": ["rural", "urban"]},
+          {"key": "applicant_name", "type": "string"}]
+    out = normalize_choices({"income_source": "खेती और मज़दूरी", "area_type": "गाँव", "applicant_name": "खेती राम"}, qs)
+    assert out == {"income_source": "agriculture", "area_type": "rural", "applicant_name": "खेती राम"}
+    assert normalize_choices({"income_source": ["labour", "agriculture"]}, qs)["income_source"] == "labour"
+    assert normalize_choices({"income_source": "कुछ और"}, qs)["income_source"] == "other"

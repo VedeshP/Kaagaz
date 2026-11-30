@@ -11,6 +11,20 @@ can call it. Interactive docs: http://127.0.0.1:8012/docs (agent) and http://127
 
 ---
 
+## 0. Where the frontend files go
+| App | Folder | Served at | Notes |
+|---|---|---|---|
+| Citizen app | `web/` (`index.html` + assets) | http://127.0.0.1:8012/ | same origin as the API: use relative URLs (`/voice`, `/chat`), no CORS, and the microphone works on localhost |
+| Officer console | `govapi/static/console/` | http://127.0.0.1:8010/console/ | same origin as the govapi API |
+
+Both folders are bind-mounted into the containers: edit and reload, no rebuild. With a bundler (Vite etc.) build into
+these folders, or run its dev server against the APIs (CORS is open). The microphone needs **https or localhost**: on a
+phone, open the app through an https tunnel or serve it with TLS.
+
+What the reply text is: during the interview the next question comes from the spec, and after a precheck or a
+submission the reply is built from the tool results (fix text, application number, fee, office, days), so what you
+show and play is always backed by data. Pre-rendered audio covers all of these sentences.
+
 ## 1. Citizen app (agent :8012)
 
 ### 1.1 Start a conversation
@@ -99,11 +113,12 @@ Each `/chat` / `/voice` response has `events: [...]`, in the order they happened
 | `type` | Payload | Suggested UI |
 |---|---|---|
 | `answers` | `answers: {key: value}` | update the "what I have noted" summary |
+| `prerequisite` | `goal_service` (e.g. `widow_pension`), `first` (e.g. `income_certificate`), `message_hi`, `message_en` | banner: "first the income certificate, then the pension"; `session.goal_service` stays set until the goal is resumed |
 | `location` | `location: {district, subdistrict, village, village_candidates[], needs_choice}`; each place has `name_en`, `name_hi`, `code` | show the resolved place; if `needs_choice`, show the candidates as buttons |
 | `checklist` | `service_id`, `documents: [{id, name_hi, name_en, fields, optional, have, one_of?: [{id, name_hi, name_en}]}]` | document checklist with ✅ / ⬜ and an upload button per item (`one_of` → let the citizen pick which one) |
 | `document` | `doc_id`, `document: {image_id, fields, confidence, low_confidence[], doc_type_matches, is_specimen, missing[]}` | "what I read" card; highlight `low_confidence` fields for confirmation; if `doc_type_matches === false`, warn |
 | `issues` | `service_id`, `ok`, `issues: [{code, reason, severity: "error"\|"warning", message_en, fix_hi, fix_en, details}]` | red (error) / amber (warning) cards with `fix_hi`, each with a 🔊 button (`POST /tts`); `ok: true` + empty list → green "all papers match" |
-| `application` | `application: {id, status, status_hi, service_id}`, `next_steps: {authority, fee_inr, sla_days}`, `pdf_url` | success screen: application number, fee, office, expected days, "Download PDF" (`BASE + pdf_url`) |
+| `application` | `application: {id, status, status_hi, service_id}`, `next_steps: {authority, fee_inr, sla_days}`, `pdf_url`, `goal_service` (set when this was a prerequisite) | success screen: application number, fee, office, expected days, "Download PDF" (`BASE + pdf_url`) |
 | `pdf` | `url` | PDF link |
 | `status` | `status: {id, status, status_hi, reason, history[], certificate}` | status timeline; show officer `reason` on rejection |
 | `error` | `message` | non-blocking notice (the reply is still valid) |
@@ -114,7 +129,7 @@ Issue codes: `name_mismatch`, `address_mismatch`, `dob_mismatch`, `field_mismatc
 
 ### 1.6 Session object (`session` in responses, `GET /session/{id}`)
 ```json
-{"id": "...", "lang": "hi", "service_id": "income_certificate",
+{"id": "...", "lang": "hi", "service_id": "income_certificate", "goal_service": null,
  "stage": "start | collecting_answers | collecting_documents | prechecking | ready | submitted",
  "answers": {"applicant_name": "...", "annual_income": 138000},
  "documents": {"aadhaar": {"image_id": "...", "fields": {...}, "low_confidence": []}},

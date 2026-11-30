@@ -40,6 +40,9 @@ class LLM(Protocol):
 
     async def complete(self, system: str, messages: list[dict], tools: list[dict]) -> Reply: ...
 
+# Providers that accept complete(..., force_tool=name) to make the model call that tool.
+FORCED_TOOL_PROVIDERS = ("GeminiLLM", "GroqLLM", "FallbackLLM")
+
 
 # ---------- schema clean-up ----------
 
@@ -98,7 +101,8 @@ class GeminiLLM:
                     contents.append(types.Content(role="user", parts=[part]))
         return contents
 
-    async def complete(self, system: str, messages: list[dict], tools: list[dict]) -> Reply:
+    async def complete(self, system: str, messages: list[dict], tools: list[dict],
+                       force_tool: str | None = None) -> Reply:
         from google import genai
         from google.genai import types
 
@@ -112,6 +116,8 @@ class GeminiLLM:
             system_instruction=system, temperature=0.3,
             tools=[types.Tool(function_declarations=decls)] if decls else None,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(
+                mode="ANY", allowed_function_names=[force_tool])) if force_tool else None,
         )
         resp = await client.aio.models.generate_content(model=self.model, contents=self._contents(messages), config=cfg)
         cand = resp.candidates[0] if resp.candidates else None
@@ -151,7 +157,8 @@ class GroqLLM:
                             "content": json.dumps(m["result"], ensure_ascii=False)[:12000]})
         return out
 
-    async def complete(self, system: str, messages: list[dict], tools: list[dict]) -> Reply:
+    async def complete(self, system: str, messages: list[dict], tools: list[dict],
+                       force_tool: str | None = None) -> Reply:
         key = os.getenv("GROQ_API_KEY")
         if not key:
             raise RuntimeError("GROQ_API_KEY not set")
@@ -162,6 +169,8 @@ class GroqLLM:
             body["tools"] = [{"type": "function", "function": {
                 "name": t["name"], "description": t["description"][:1000],
                 "parameters": clean_schema(t["input_schema"])}} for t in tools]
+            if force_tool:
+                body["tool_choice"] = {"type": "function", "function": {"name": force_tool}}
         async with httpx.AsyncClient(timeout=60) as http:
             resp = await http.post(self.URL, json=body, headers={"Authorization": f"Bearer {key}"})
         resp.raise_for_status()
@@ -185,12 +194,14 @@ class FallbackLLM:
         self.last_errors: list[str] = []
 
     async def complete(self, system: str, messages: list[dict], tools: list[dict],
-                       retry_on_rate_limit: bool = True) -> Reply:
+                       retry_on_rate_limit: bool = True, force_tool: str | None = None) -> Reply:
         self.last_errors = []
         for p in self.providers:
             if breaker.is_dead(p.name) and p is not self.providers[-1]:
                 continue  # failed recently with a billing/auth error; try the next one
             try:
+                if force_tool:
+                    return await p.complete(system, messages, tools, force_tool=force_tool)
                 return await p.complete(system, messages, tools)
             except Exception as e:  # noqa: BLE001 - any provider failure falls through
                 breaker.record_failure(p.name, e)
@@ -200,7 +211,7 @@ class FallbackLLM:
             await asyncio.sleep(RATE_LIMIT_WAIT)  # free-tier per-minute budgets refill quickly
             errors = self.last_errors
             try:
-                return await self.complete(system, messages, tools, retry_on_rate_limit=False)
+                return await self.complete(system, messages, tools, retry_on_rate_limit=False, force_tool=force_tool)
             except RuntimeError:
                 self.last_errors = errors + self.last_errors
         raise RuntimeError("all LLM providers failed: " + " | ".join(self.last_errors))

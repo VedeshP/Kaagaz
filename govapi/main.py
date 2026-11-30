@@ -1,17 +1,19 @@
 """Kaagaz government platform: spec registry, applications, analytics, and mock government APIs.
 
-Run from the repo root:  uvicorn govapi.main:app --port 8000
+Runs in Docker Compose (service `govapi`, port 8010); see docs/RUNBOOK.md.
 """
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import analytics, applications, registry
 from .mocks import edistrictup, namematch, saral
@@ -49,9 +51,16 @@ app.include_router(saral.router)
 app.include_router(namematch.router)
 
 
+CONSOLE = Path(__file__).resolve().parent / "static" / "console"
+
+
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
-    return RedirectResponse("/docs")
+    """The officer console (static/console/index.html) once it exists; the API docs until then."""
+    return RedirectResponse("/console/" if (CONSOLE / "index.html").exists() else "/docs")
+
+
+app.mount("/console", StaticFiles(directory=CONSOLE, html=True, check_dir=False), name="console")
 
 
 @app.get("/health", include_in_schema=False)

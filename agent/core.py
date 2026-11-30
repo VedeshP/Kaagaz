@@ -14,8 +14,10 @@ import re
 import time
 from pathlib import Path
 
+from rules.engine import COLLECTION_CODES
+
 from . import config, pdf
-from .llm import LLM
+from .llm import FORCED_TOOL_PROVIDERS, LLM
 from .mcp_client import MCP
 from .session import Session
 
@@ -43,6 +45,20 @@ NOT_HEARD = {
 }
 
 
+def status_phrase(status: dict, lang: str = "hi") -> str:
+    """Spoken application status, with the officer's reason when it was rejected."""
+    app_id, state = status.get("id", ""), status.get("status")
+    if lang == "en":
+        text = f"Application {app_id}: {state.replace('_', ' ') if state else 'unknown'}."
+        return text + (f" The officer wrote: {status['reason']}" if status.get("reason") else "")
+    text = f"आपका आवेदन {app_id}: {status.get('status_hi') or state}।"
+    if state == "rejected" and status.get("reason"):
+        text += f" अधिकारी ने लिखा है: {status['reason']} इसे ठीक करके दोबारा आवेदन कीजिए।"
+    elif state == "approved":
+        text += " आपका प्रमाण पत्र बन गया है।"
+    return text
+
+
 def checklist_phrase(documents: list[dict], lang: str = "hi") -> str | None:
     """'Now send photos of: ...' for documents not received yet (None if nothing is missing)."""
     hi = lang != "en"
@@ -52,8 +68,15 @@ def checklist_phrase(documents: list[dict], lang: str = "hi") -> str | None:
     return ("अब इन कागज़ों की फ़ोटो भेजिए: " if hi else "Now send photos of: ") + ", ".join(missing) + ("।" if hi else ".")
 
 LOCAL_TOOLS = [
-    {"name": "set_service", "description": "Remember which service the citizen is applying for (an id from list_services).",
-     "input_schema": {"type": "object", "properties": {"service_id": {"type": "string"}}, "required": ["service_id"]}},
+    {"name": "set_service",
+     "description": "Choose the service the citizen is applying for (an id from list_services). If it needs a "
+                    "prerequisite certificate the citizen lacks, the active service switches to the prerequisite "
+                    "first (the result says so).",
+     "input_schema": {"type": "object", "properties": {
+         "service_id": {"type": "string"},
+         "already_have_prerequisites": {"type": "boolean",
+                                        "description": "true only if the citizen said they already hold the prerequisite certificate"}},
+         "required": ["service_id"]}},
     {"name": "save_answers",
      "description": "Save the citizen's answers by question key (numbers as numbers, yes/no as true/false, "
                     "dates as YYYY-MM-DD). Call this every time the citizen gives information.",
@@ -106,11 +129,51 @@ KEY_SYNONYMS = {
 def speakable(text: str) -> str:
     """Replies are read aloud: strip markdown, list markers and snake_case keys the model leaked."""
     text = re.sub(r"\b[a-z]+(?:_[a-z]+)+\b", "", text)  # leaked keys: annual_income, purpose_code
+    text = re.sub(r"\(\s*(?:YYYY|DD|MM)[^)]*\)", "", text)  # format hints like (YYYY-MM-DD)
+    if len(re.findall(r"[?？]", text)) >= 2:  # one question at a time: keep only the first one
+        text = text[:re.search(r"[?？]", text).end()]
     text = re.sub(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+", "", text)  # list markers
     text = re.sub(r"[*`#]+", "", text)  # markdown emphasis / code / headings
     text = re.sub(r"\(\s*\)|“\s*”|\"\s*\"", "", text)  # brackets/quotes left empty
     text = re.sub(r"[ \t]*\n+[ \t]*", " ", text)
     return re.sub(r"\s{2,}", " ", text).strip()
+
+
+CHOICE_WORDS = {  # spoken Hindi / Hinglish -> spec option ids
+    "खेती": "agriculture", "किसान": "agriculture", "kheti": "agriculture", "farming": "agriculture",
+    "नौकरी": "salary", "तनख्वाह": "salary", "naukri": "salary", "job": "salary", "गार्ड": "salary",
+    "दुकान": "business", "व्यापार": "business", "धंधा": "business", "business": "business",
+    "मज़दूरी": "labour", "मजदूरी": "labour", "मजदूर": "labour", "mazdoori": "labour", "labour": "labour",
+    "पेंशन": "pension", "pension": "pension",
+    "स्कॉलरशिप": "scholarship", "छात्रवृत्ति": "scholarship", "scholarship": "scholarship",
+    "योजना": "scheme", "दाखिला": "admission", "एडमिशन": "admission",
+    "गाँव": "rural", "गांव": "rural", "ग्रामीण": "rural", "village": "rural", "शहर": "urban", "कस्बा": "urban",
+    "शहरी": "urban", "town": "urban", "city": "urban",
+    "पुरुष": "male", "आदमी": "male", "महिला": "female", "औरत": "female", "स्त्री": "female", "ट्रांसजेंडर": "transgender",
+}
+
+
+def normalize_choices(answers: dict, questions: list[dict]) -> dict:
+    """Choice answers must be one of the spec's options: map spoken words, keep the first of several."""
+    options = {q["key"]: q.get("options") or [] for q in questions if q.get("type") == "choice"}
+    out = dict(answers)
+    for key, value in answers.items():
+        opts = options.get(key)
+        if not opts:
+            continue
+        items = value if isinstance(value, list) else [value]
+        chosen = None
+        for item in items:
+            text = str(item).strip().casefold()
+            if text in opts:
+                chosen = text
+            else:
+                chosen = next((opt for word, opt in CHOICE_WORDS.items() if word.casefold() in text and opt in opts),
+                              None)
+            if chosen:
+                break
+        out[key] = chosen or ("other" if "other" in opts else items[0])
+    return out
 
 
 def map_answer_keys(answers: dict, keys: list[str]) -> tuple[dict, dict]:
@@ -199,17 +262,43 @@ class Agent:
         s.pdf_url = f"/pdf/{path.stem}"
         return {"pdf_url": s.pdf_url}
 
+    async def _set_service(self, s: Session, service_id: str, already_have: bool, events: list[dict]) -> dict:
+        """Choose a service. A missing prerequisite (widow pension -> income certificate) switches to the
+        prerequisite first and remembers the goal, so the chain does not depend on the model."""
+        try:
+            spec = await self._spec(service_id)
+        except Exception:  # noqa: BLE001
+            return {"ok": False, "error": "unknown_service", "message": f"'{service_id}' is not offered; see list_services"}
+        missing = [p for p in spec.get("prerequisites", [])
+                   if not already_have and p not in s.prerequisite_refs and p not in s.documents]
+        if missing:
+            first = missing[0]
+            blocker = next((c for c in spec.get("checks", []) if c.get("blocks_on_prerequisite") == first), {})
+            s.goal_service, s.service_id, s.stage = service_id, first, "collecting_answers"
+            events.append({"type": "prerequisite", "goal_service": service_id, "first": first,
+                           "message_hi": blocker.get("fix_hi", ""), "message_en": blocker.get("fix_en", "")})
+            return {"ok": True, "service_id": first, "goal_service": service_id, "switched_because": "prerequisite_missing",
+                    "message_hi": blocker.get("fix_hi", ""), "message_en": blocker.get("fix_en", ""),
+                    "instruction": f"Tell the citizen kindly that {first} is needed first (use message_hi), then ask "
+                                   f"its first question. If they say they already have it, call set_service again "
+                                   f"with service_id={service_id} and already_have_prerequisites=true."}
+        s.service_id, s.stage = service_id, "collecting_answers"
+        if s.goal_service == service_id:
+            s.goal_service = None
+        return {"ok": True, "service_id": service_id}
+
     async def dispatch(self, s: Session, name: str, args: dict, events: list[dict]) -> dict:
         args = dict(args or {})
         if name == "set_service":
-            s.service_id, s.stage = args.get("service_id"), "collecting_answers"
-            return {"ok": True, "service_id": s.service_id}
+            return await self._set_service(s, args.get("service_id") or "", bool(args.get("already_have_prerequisites")),
+                                           events)
         if name == "save_answers":
             new = {k: v for k, v in (args.get("answers") or {}).items() if v not in (None, "")}
             renamed: dict[str, str] = {}
             if s.service_id:  # map made-up keys (father_name, pincode) to the spec's question keys
-                keys = [q["key"] for q in (await self._spec(s.service_id)).get("questions", [])]
-                new, renamed = map_answer_keys(new, keys)
+                questions = (await self._spec(s.service_id)).get("questions", [])
+                new, renamed = map_answer_keys(new, [q["key"] for q in questions])
+                new = normalize_choices(new, questions)
             s.answers.update(new)
             events.append({"type": "answers", "answers": s.answers})
             return {"ok": True, "saved": sorted(new), "renamed": renamed, "answers": s.answers}
@@ -261,9 +350,14 @@ class Agent:
             s.application, s.stage = result["application"], "submitted"
             pdf_res = await self.make_pdf(s)
             result["pdf_url"] = pdf_res.get("pdf_url")
+            if s.goal_service and s.goal_service != service:
+                result["goal_service"] = s.goal_service
+                result["instruction"] = (f"This was the prerequisite for {s.goal_service}. Tell the citizen that once this "
+                                         f"certificate is issued, Kaagaz will help with {s.goal_service} using it.")
             events.append({"type": "application", "application": {
                 k: result["application"].get(k) for k in ("id", "status", "status_hi", "service_id")},
-                "next_steps": result.get("next_steps"), "pdf_url": result["pdf_url"]})
+                "next_steps": result.get("next_steps"), "pdf_url": result["pdf_url"],
+                "goal_service": result.get("goal_service")})
         elif name == "resolve_location":
             events.append({"type": "location", "location": {k: result.get(k) for k in (
                 "district", "subdistrict", "village", "village_candidates", "needs_choice")}})
@@ -299,16 +393,122 @@ class Agent:
             tools.append(slim(t))
         return LOCAL_TOOLS + tools
 
+    async def capture_answers(self, s: Session, text: str, events: list[dict], calls_made: list[dict]) -> list[str]:
+        """Forced, small extraction call: every fact the citizen just said goes into the session,
+        under the spec's question keys, whatever the conversation model decides to do afterwards."""
+        if type(self.llm).__name__ not in FORCED_TOOL_PROVIDERS:
+            return []
+        try:
+            questions = (await self._spec(s.service_id)).get("questions", [])
+        except Exception:  # noqa: BLE001
+            return []
+        keys = "\n".join(f"- {q['key']} ({q.get('type', 'string')}"
+                         + (f": {', '.join(q['options'])}" if q.get("options") else "") + f"): {q.get('ask_en', '')}"
+                         for q in questions)
+        last_question = next((m["text"] for m in reversed(s.history[:-1]) if m["role"] == "assistant" and m.get("text")), "")
+        system = ("Extract the facts the citizen stated, for a government application form. Call save_answers once, "
+                  "with ONLY these keys (skip anything not stated; never guess):\n" + keys +
+                  "\nNumbers as numbers (rupees as plain integers), yes/no as true/false, dates as YYYY-MM-DD, choice "
+                  "keys must use one of the listed options. Keep names exactly as said (Devanagari is fine). "
+                  "If nothing relevant was said, call save_answers with an empty object.")
+        msgs = [{"role": "user", "text": f"Question the citizen was answering: {last_question}\nCitizen said: {text}"}]
+        try:
+            async with asyncio.timeout(20):
+                reply = await self.llm.complete(system, msgs, [LOCAL_TOOLS[1]], force_tool="save_answers")
+        except Exception as e:  # noqa: BLE001 - the main turn can still save answers itself
+            log.warning("answer capture failed: %s", e)
+            return []
+        saved: list[str] = []
+        for call in reply.tool_calls:
+            if call["name"] == "save_answers" and call["args"].get("answers"):
+                res = await self.dispatch(s, "save_answers", call["args"], events)
+                saved += res.get("saved", [])
+                calls_made.append({"name": "save_answers", "ok": True})
+        return saved
+
+    async def outcome_phrase(self, s: Session, events: list[dict]) -> str | None:
+        """What to say after a submission or a precheck in this turn, built only from tool results."""
+        hi = s.lang != "en"
+        if app := next((e for e in events if e["type"] == "application"), None):
+            a, steps = app["application"], app.get("next_steps") or {}
+            try:
+                spec = await self._spec(a.get("service_id") or s.service_id)
+            except Exception:  # noqa: BLE001
+                spec = {}
+            fee, days = steps.get("fee_inr"), steps.get("sla_days")
+            fee = int(fee) if isinstance(fee, float) and fee.is_integer() else fee
+            if hi:
+                text = f"आपका आवेदन सही तरीके से तैयार है और जमा हो गया। आवेदन संख्या {a['id']}।"
+                if fee is not None:
+                    text += f" फ़ीस {fee} रुपये।"
+                if spec.get("authority_hi") or steps.get("authority"):
+                    text += f" यह {spec.get('authority_hi') or steps.get('authority')} के पास जाएगा।"
+                if days:
+                    text += f" लगभग {days} दिन में प्रमाण पत्र मिलना चाहिए।"
+            else:
+                text = f"Your application is correctly prepared and submitted. Application number {a['id']}."
+                if fee is not None:
+                    text += f" Fee: {fee} rupees."
+                if steps.get("authority"):
+                    text += f" It goes to the {steps['authority']}."
+                if days:
+                    text += f" Expect the certificate in about {days} days."
+            if goal := app.get("goal_service"):
+                try:
+                    goal_name = (await self._spec(goal)).get("name_hi" if hi else "name", goal)
+                except Exception:  # noqa: BLE001
+                    goal_name = goal
+                text += (f" प्रमाण पत्र बनते ही हम {goal_name} का आवेदन करेंगे।" if hi else
+                         f" Once it is issued, we will apply for {goal_name}.")
+            return text
+        if issues_ev := next((e for e in reversed(events) if e["type"] == "issues"), None):
+            real = [i for i in issues_ev["issues"] if i["code"] not in COLLECTION_CODES]
+            if not real:
+                pending = [i for i in (s.last_precheck or {}).get("issues", []) if i["code"] == "missing_answer"]
+                if pending:  # an answer is still missing: ask exactly that, from the spec
+                    s.stage = "collecting_answers"
+                    return pending[0]["details"].get("ask_hi" if hi else "ask_en") or None
+                if any(i["code"] == "missing_document" for i in issues_ev["issues"]):
+                    return None  # documents still to come
+                return ALL_OK["hi" if hi else "en"] if issues_ev.get("ok") else None
+            first = real[0]
+            text = first.get("fix_hi" if hi else "fix_en") or first.get("message_en", "")
+            if len(real) > 1:
+                text += (f" इसके अलावा {len(real) - 1} और बात है, वह भी बताऊँगा।" if hi else
+                         f" There {'is' if len(real) == 2 else 'are'} {len(real) - 1} more thing(s); I will explain next.")
+            return text
+        return None
+
+    async def next_step_phrase(self, s: Session, events: list[dict]) -> str | None:
+        """The first required question still unanswered; when none is left, the document checklist."""
+        hi = s.lang != "en"
+        try:
+            questions = (await self._spec(s.service_id)).get("questions", [])
+        except Exception:  # noqa: BLE001
+            return None
+        for q in questions:
+            if q.get("required", True) and q["key"] not in s.answers:
+                return q.get("ask_hi" if hi else "ask_en") or None
+        if not any(e["type"] == "checklist" for e in events):
+            await self.dispatch(s, f"{s.service_id}__required_documents", {}, events)
+        checklist = next((e for e in events if e["type"] == "checklist"), None)
+        return checklist_phrase(checklist["documents"], "hi" if hi else "en") if checklist else None
+
     async def fallback_reply(self, s: Session, events: list[dict]) -> str:
         """When the model is unavailable, answer from what the tools already decided this turn."""
         hi = s.lang != "en"
         by_type = {e["type"]: e for e in events}
-        missing_required: list[str] = []
+        if st := by_type.get("status"):  # "where is my application?" was already answered by the tool
+            return status_phrase(st["status"], "hi" if hi else "en")
+        if s.stage == "submitted" and s.application:  # after submission: never go back to questions
+            res = await self.dispatch(s, "get_application_status", {"application_id": s.application["id"]}, events)
+            if res.get("found"):
+                return status_phrase(res, "hi" if hi else "en")
+        missing_required: list[dict] = []
         if s.service_id:
             try:
                 questions = (await self._spec(s.service_id)).get("questions", [])
-                missing_required = [q["key"] for q in questions
-                                    if q.get("required", True) and q["key"] not in s.answers]
+                missing_required = [q for q in questions if q.get("required", True) and q["key"] not in s.answers]
             except Exception:  # noqa: BLE001
                 pass
         # Documents arrived but nobody checked them yet: run the deterministic precheck ourselves.
@@ -326,6 +526,8 @@ class Agent:
                 by_type = {e["type"]: e for e in events}
             except Exception:  # noqa: BLE001
                 pass
+        if (pre := by_type.get("prerequisite")) and missing_required:
+            return f"{pre['message_hi' if hi else 'message_en']} {missing_required[0].get('ask_hi' if hi else 'ask_en', '')}".strip()
         if app := by_type.get("application"):
             return (f"आपका आवेदन जमा हो गया। आवेदन संख्या {app['application']['id']}।" if hi else
                     f"Your application is submitted. Application number {app['application']['id']}.")
@@ -338,13 +540,8 @@ class Agent:
         if checklist := by_type.get("checklist"):
             if phrase := checklist_phrase(checklist["documents"], "hi" if hi else "en"):
                 return phrase
-        if s.service_id:
-            try:
-                q = await self.mcp.call(f"{s.service_id}__questions", {"answered_keys": sorted(s.answers)})
-                if q.get("next"):
-                    return q["next"][0]["ask_hi" if hi else "ask_en"]
-            except Exception:  # noqa: BLE001
-                pass
+        if missing_required:  # only required questions; optional ones are never worth a turn
+            return missing_required[0].get("ask_hi" if hi else "ask_en") or FALLBACK_REPLY["hi" if hi else "en"]
         return FALLBACK_REPLY["hi" if hi else "en"]
 
     async def run_turn(self, s: Session, text: str, uploads: list[dict] | None = None) -> dict:
@@ -379,6 +576,10 @@ class Agent:
         system = PROMPT.replace("{lang_name}", LANG_NAME.get(s.lang, LANG_NAME["hi"]))
         calls_made: list[dict] = []
         reply_text, model = None, ""
+        saved_keys: list[str] = []
+        captured_for = s.service_id
+        if text and s.service_id and s.stage in ("collecting_answers", "collecting_documents"):
+            saved_keys = await self.capture_answers(s, text, events, calls_made)
         try:
             async with asyncio.timeout(config.TURN_TIMEOUT):
                 for step in range(config.MAX_TOOL_CALLS + 1):
@@ -406,7 +607,28 @@ class Agent:
             del s.history[turn_start:]
             events.append({"type": "error", "message": str(e)[:200]})
 
+        if text and s.service_id and s.service_id != captured_for:
+            # The service was chosen during this turn: the first message often holds answers too (purpose).
+            saved_keys += await self.capture_answers(s, text, events, calls_made)
         reply_text = speakable(reply_text) if reply_text else None
+        # Outcomes are spoken from the tools, never from the model (it once invented a fee).
+        if outcome := await self.outcome_phrase(s, events):
+            reply_text = outcome
+        # Interview turns where the citizen gave information: the next question comes from the spec, not the
+        # model (one question, never a repeat or an optional one, and its audio is pre-rendered).
+        elif reply_text and (saved_keys or any(c["name"] == "save_answers" for c in calls_made)) \
+                and not any(e["type"] == "location" and e["location"].get("needs_choice") for e in events) \
+                and s.service_id and s.stage == "collecting_answers":
+            if nxt := await self.next_step_phrase(s, events):
+                reply_text = nxt
+        pre = next((e for e in events if e["type"] == "prerequisite"), None)
+        if reply_text and pre and (msg := pre.get("message_hi" if s.lang != "en" else "message_en")):
+            try:  # the citizen must hear why we start with a different certificate
+                name = (await self._spec(pre["first"])).get("name_hi" if s.lang != "en" else "name", "")
+            except Exception:  # noqa: BLE001
+                name = ""
+            if not name or name not in reply_text:
+                reply_text = f"{msg} {reply_text}"
         if not reply_text:
             reply_text = await self.fallback_reply(s, events)
             model = model or "fallback:tools"

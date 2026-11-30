@@ -24,6 +24,7 @@ services:
     ports: ["8010:8010"]
     volumes:
       - govapi-db:/app/var
+      - ./govapi/static/console:/app/govapi/static/console:ro   # officer console: edits show without a rebuild
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8010/health"]
       interval: 5s
@@ -59,6 +60,7 @@ services:
       - cache:/app/data/cache
       - output:/app/data/output
       - sessions:/app/data/sessions
+      - ./web:/app/web:ro   # citizen web app: edits show without a rebuild
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8012/health"]
       interval: 5s

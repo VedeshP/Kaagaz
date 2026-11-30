@@ -187,3 +187,10 @@ def test_openapi_includes_real_contract(gov_client):
     schema = gov_client.get("/openapi.json").json()
     assert "/edistrictup/v3/incer/certificate" in schema["paths"]
     assert "RuleSpec" in schema["components"]["schemas"]
+
+
+def test_console_mount_does_not_shadow_api(gov_client):
+    r = gov_client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] in ("/docs", "/console/")
+    assert gov_client.get("/health").json() == {"ok": True}
+    assert gov_client.get("/services").status_code == 200
