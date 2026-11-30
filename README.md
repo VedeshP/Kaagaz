@@ -134,5 +134,8 @@ All people, documents and ID numbers here are **fictional**. Every document imag
 **"SPECIMEN — FOR DEMO ONLY / नमूना — केवल डेमो हेतु"**. Do not upload real documents: photos are stored by the running
 app and sent to an AI service to be read.
 
+## Contributors
+Created by Vedesh Pandya, Anuj Sharma, and Meet Jain.
+
 ## License
 [MIT](LICENSE). Bundled: Monaco editor (MIT), `yaml` (ISC), Lucide icons (ISC), Anek and JetBrains Mono fonts (OFL).
