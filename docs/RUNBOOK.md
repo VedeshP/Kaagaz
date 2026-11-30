@@ -17,7 +17,7 @@ Fill in what you have; an empty value means "use the default".
 |---|---|---|
 | `GEMINI_API_KEY` | agent LLM + vision (first choice) | https://aistudio.google.com — use a project **without billing** for the free tier; a billing project with no credit returns `402` |
 | `GROQ_API_KEY` | agent LLM + vision (fallback, free) | https://console.groq.com |
-| `SARVAM_API_KEY` | speech-to-text / text-to-speech (Phase 6) | https://indus.sarvam.ai |
+| `SARVAM_API_KEY` | speech-to-text / text-to-speech | https://indus.sarvam.ai |
 
 At least one of Gemini / Groq must work. `.env` is never copied into the image (`.dockerignore`); Compose passes
 it to the containers at run time.
@@ -30,7 +30,7 @@ docker compose up --build -d --wait
 |---|---|---|
 | `govapi` | http://127.0.0.1:8010/docs | government platform: rule registry, applications, analytics, mock government APIs |
 | `mcp` | http://127.0.0.1:8011/mcp | dynamic MCP server (streamable HTTP) |
-| `agent` | http://127.0.0.1:8012/docs | citizen-facing API: `/session`, `/chat`, `/upload`, `/pdf`, `/status` |
+| `agent` | http://127.0.0.1:8012/docs | citizen-facing API: `/session`, `/chat`, `/voice`, `/stt`, `/tts`, `/upload`, `/pdf`, `/status` (contract: `docs/FRONTEND_API.md`) |
 
 Services start in order (govapi → mcp → agent) on health checks. Inside Compose they reach each other at
 `http://govapi:8010` and `http://mcp:8011/mcp`.
@@ -105,6 +105,10 @@ The `tools` container bind-mounts `./data` and `./scripts`, so results land in t
   ```powershell
   docker compose --profile tools run --rm tools python scripts/build_lgd_slice.py
   ```
+- Pre-render the demo audio into `data/audio/` (committed; about Rs 7 of Sarvam credit; `--dry-run` first):
+  ```powershell
+  docker compose --profile tools run --rm tools python scripts/precache_demo.py
+  ```
 - Regenerate the SPECIMEN documents:
   ```powershell
   docker compose --profile tools run --rm tools python scripts/generate_documents.py
@@ -118,6 +122,8 @@ The `tools` container bind-mounts `./data` and `./scripts`, so results land in t
 | `KAAGAZ_VISION_MODEL` / `KAAGAZ_VISION_FALLBACK_MODEL` / `KAAGAZ_GROQ_VISION_MODEL` | `gemini-3.8-flash` / `gemini-3.5-flash-lite` / `qwen/qwen3.8-27b` | document reading |
 | `KAAGAZ_MAX_TOOL_CALLS` / `KAAGAZ_TURN_TIMEOUT` | `8` / `45` | per-turn limits |
 | `KAAGAZ_POLL_SECONDS` | `3` | how fast published specs become tools |
+| `SARVAM_STT_MODEL` / `SARVAM_TTS_MODEL` | `saaras:v4` / `bulbul:v4-flash` | Sarvam models |
+| `SARVAM_TTS_VOICE` / `SARVAM_TTS_VOICE_EN` | `aparna_hi_kyc` / `simran_enhi_customer` | voices (must belong to the TTS model) |
 | `KAAGAZ_SPEC_SOURCES` / `KAAGAZ_SPECS_DIR` | `govapi` / `specs/` | where the MCP server reads specs from |
 | `GOVAPI_SEED_SPECS` / `GOVAPI_SEED_DRAFTS` | income certificate / widow pension | specs loaded on first start (`none` = nothing) |
 | `GOVAPI_CLIENT_ID` / `GOVAPI_API_KEY` | `kaagaz-demo-client` / `kaagaz-demo-key` | mock API Setu credentials |

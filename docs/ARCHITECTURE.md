@@ -38,7 +38,7 @@
 | Folder | Component | Role |
 |---|---|---|
 | `web/` | Citizen web app | Push-to-talk, text box (Wispr Flow dictation), document upload, results, PDF |
-| `agent/` | Agent backend (:8012) | `/session` `/chat` `/upload` `/pdf` `/status` (+ `/stt` `/tts` in Phase 6); LLM tool loop over MCP; server-side session fills tool arguments; local tools `set_service`, `save_answers`, `correct_document_field`, `generate_application_pdf` |
+| `agent/` | Agent backend (:8012) | `/session` `/chat` `/voice` `/stt` `/tts` `/upload` `/pdf` `/status`; Sarvam STT/TTS with cache (`agent/voice.py`); LLM tool loop over MCP; server-side session fills tool arguments; local tools `set_service`, `save_answers`, `correct_document_field`, `generate_application_pdf` |
 | `mcp_server/` | Dynamic MCP server | Rule specs → MCP tools at runtime; hot reload; `tools/list_changed` |
 | `rules/` | Rules engine | Deterministic checks, eligibility, prerequisites |
 | `vision/` | Vision | Image store, `extract_document` (Gemini → Groq, cached), deterministic `compare_documents` |

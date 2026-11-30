@@ -23,16 +23,22 @@ def next_questions(spec: RuleSpec, answered_keys: list[str] | set[str], limit: i
 
 
 def required_documents(spec: RuleSpec) -> list[dict[str, Any]]:
-    """Documents to collect. one_of groups list their alternatives; members are not repeated."""
+    """Documents to collect. one_of groups list their alternatives.
+
+    A document that exists only as an optional alternative (salary_slip inside income_proof) is not
+    listed again on its own; a required document that is also an alternative elsewhere (aadhaar as
+    age proof) is. Alternatives a spec does not declare (birth_certificate) get a generic entry.
+    """
     members = {m for d in spec.required_docs for m in (d.one_of or [])}
     by_id = {d.id: d for d in spec.required_docs}
     out = []
     for d in spec.required_docs:
-        if d.id in members:
+        if d.id in members and d.optional:
             continue
         item = d.model_dump(include={"id", "name_hi", "name_en", "fields", "optional", "verify_via"})
         if d.one_of:
-            item["one_of"] = [by_id[m].model_dump(include={"id", "name_hi", "name_en", "fields"})
+            item["one_of"] = [by_id[m].model_dump(include={"id", "name_hi", "name_en", "fields"}) if m in by_id
+                              else {"id": m, "name_en": m.replace("_", " ").capitalize(), "name_hi": "", "fields": []}
                               for m in d.one_of]
         out.append(item)
     return out

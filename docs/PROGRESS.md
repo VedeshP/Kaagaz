@@ -23,9 +23,11 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 | 5 Agent | `/chat` loop, session state, Hindi prompt, `/upload`, PDF, UC1 + UC2 by typing (scripted LLM) | ✅ |
 | 5 Agent | UC2 with a live LLM (Groq free tier, in Docker) | ✅ |
 | 5 Agent | Conversation quality on a stronger model (free-tier Gemini key) | ⬜ |
-| 6 Voice + web | `/stt`, `/tts`, citizen web app | ⬜ |
+| 6 Voice + web | `/stt`, `/tts`, `/voice`, TTS cache, demo audio pre-rendered, fallbacks | ✅ |
+| 6 Voice + web | Citizen web app (see `docs/FRONTEND_API.md`) | ⬜ |
 | 7 Console | Services, rule editor, publish, applications, insights | ⬜ |
-| 8 Demo | Precache, offline test, one-command run, README, video, deck | ⬜ |
+| 8 Demo | Audio precache + extraction cache, one-command run (Docker) | ✅ |
+| 8 Demo | Offline test, README screenshots, video, deck | ⬜ |
 
 ## Known issues
 - Gemini key in `.env` returns `402 prepayment credits depleted`; everything runs on Groq's free tier,
@@ -39,4 +41,5 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 - ⚠️ Rule facts still to verify on official portals: income-certificate fee/SLA, widow-pension income limit.
 
 ## Next up
-- Phase 6: voice (`/stt` Sarvam + browser fallback, `/tts`) and the citizen web app. Needs `SARVAM_API_KEY`.
+- Citizen web app (Phase 6) and officer console (Phase 7): frontend only; contract in `docs/FRONTEND_API.md`.
+- Live check of UC1, UC4 (widow pension prerequisite) and UC10 (status) with the real LLM.

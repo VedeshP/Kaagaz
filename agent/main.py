@@ -12,13 +12,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from vision import store as image_store
 
-from . import config
-from .core import Agent
+from . import config, voice
+from .core import GREETING, NOT_HEARD, Agent
 from .llm import default_llm
 from .mcp_client import MCP
 from .session import store as sessions
@@ -61,14 +61,92 @@ class ChatIn(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "llm": getattr(agent().llm, "name", "?"), "mcp": agent().mcp.url}
+    return {"ok": True, "llm": getattr(agent().llm, "name", "?"), "mcp": agent().mcp.url, "voice": voice.available()}
+
+
+# ---------- voice ----------
+
+def _voice_error(e: voice.VoiceError) -> JSONResponse:
+    """Client-side problems -> 400 (record again); provider problems -> 503 (use the browser's speech)."""
+    retry = e.code in ("bad_audio", "too_long")
+    return JSONResponse({"error": e.code, "message": e.message, "fallback": "retry" if retry else "browser"},
+                        status_code=400 if retry else 503)
+
+
+def _with_audio(result: dict, lang: str) -> dict:
+    key = voice.register(result["reply"], lang)
+    return result | {"audio_url": f"/tts/{key}.mp3", "audio_cached": voice.cached_audio(key) is not None}
+
+
+@app.post("/stt")
+async def stt(audio: UploadFile = File(...), lang: str = Form("hi")):
+    """Push-to-talk clip (WebM/Opus, MP4, OGG, WAV; < 30 s) -> text. 503 + fallback=browser if Sarvam fails."""
+    try:
+        return await voice.transcribe(await audio.read(), lang)
+    except voice.VoiceError as e:
+        return _voice_error(e)
+
+
+class TTSIn(BaseModel):
+    text: str = Field(..., min_length=1, max_length=voice.MAX_TTS_CHARS)
+    lang: str = Field("hi", pattern="^(hi|en)$")
+
+
+async def _speak(text: str, lang: str):
+    key = voice.tts_key(text, lang)
+    if path := voice.cached_audio(key):
+        return FileResponse(path, media_type="audio/mpeg", headers={"X-Kaagaz-Audio": "cached"})
+    try:
+        chunks = await voice.open_stream(text, lang)
+    except voice.VoiceError as e:
+        return _voice_error(e)
+    return StreamingResponse(chunks, media_type="audio/mpeg", headers={"X-Kaagaz-Audio": "sarvam"})
+
+
+@app.post("/tts")
+async def tts(body: TTSIn):
+    """Text -> MP3 (cached, else streamed from Sarvam). 503 + fallback=browser if Sarvam fails."""
+    return await _speak(body.text, body.lang)
+
+
+@app.get("/tts/{key}.mp3")
+async def tts_by_key(key: str):
+    """Audio for a reply (`audio_url` in /chat and /voice responses), usable directly as <audio src>."""
+    if not re.fullmatch(r"[0-9a-f]{32}", key):
+        raise HTTPException(400, "bad key")
+    if path := voice.cached_audio(key):
+        return FileResponse(path, media_type="audio/mpeg", headers={"X-Kaagaz-Audio": "cached"})
+    if not (entry := voice.registered(key)):
+        raise HTTPException(404, "unknown audio")
+    return await _speak(*entry)
+
+
+@app.post("/voice")
+async def voice_turn(audio: UploadFile = File(...), session_id: str = Form(...), lang: str | None = Form(None)):
+    """One voice turn: recording -> text -> Kaagaz reply (+ audio_url). If speech-to-text fails, answers
+    503 + fallback=browser: use the browser's SpeechRecognition and send the text to /chat instead."""
+    s = sessions.get(session_id)
+    if not s:
+        raise HTTPException(404, "unknown session")
+    try:
+        heard = await voice.transcribe(await audio.read(), lang or s.lang)
+    except voice.VoiceError as e:
+        return _voice_error(e)
+    if not heard["text"]:
+        reply = NOT_HEARD[s.lang]
+        return JSONResponse({"error": "no_speech", "message": reply, "fallback": "retry",
+                             "audio_url": f"/tts/{voice.register(reply, s.lang)}.mp3"}, status_code=400)
+    result = await chat(ChatIn(session_id=session_id, text=heard["text"], lang=lang))
+    return result | {"transcript": heard}
 
 
 @app.post("/session")
 def new_session(body: SessionIn | None = None) -> dict:
     s = sessions.create((body or SessionIn()).lang)
     sessions.save(s)
-    return {"session_id": s.id, "session": s.public()}
+    greeting = GREETING[s.lang]
+    key = voice.register(greeting, s.lang)
+    return {"session_id": s.id, "session": s.public(), "greeting": greeting, "greeting_audio_url": f"/tts/{key}.mp3"}
 
 
 @app.get("/session/{session_id}")
@@ -93,7 +171,7 @@ async def chat(body: ChatIn) -> dict:
             await asyncio.wait([task], timeout=config.TURN_TIMEOUT)
     result = await agent().run_turn(s, body.text.strip(), [u.model_dump() for u in body.uploads])
     sessions.save(s)
-    return result
+    return _with_audio(result, s.lang)
 
 
 @app.post("/upload")

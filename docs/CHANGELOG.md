@@ -2,6 +2,34 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Phase 6a — Speech backend] — 2026-11-30 IST
+### Added
+- `agent/voice.py`: Sarvam speech-to-text (`saaras:v4`, `mode=codemix`, 35 domain keyterms; any browser
+  audio → ffmpeg → 16 kHz mono WAV; clips < 30 s) and text-to-speech (`bulbul:v4-flash`, voices
+  `aparna_hi_kyc` / `simran_enhi_customer`; HTTP streaming MP3 with errors raised before the first byte, cached
+  by sha256). Errors map to stable codes (`no_key`, `credits_exhausted`, `rate_limited`, `bad_audio`,
+  `too_long`, `provider_error`, `network`).
+- Agent endpoints: `POST /stt`, `POST /tts`, `GET /tts/{key}.mp3`, `POST /voice` (recording → transcript →
+  reply in one call). `/chat` and `/voice` replies carry `audio_url` + `audio_cached`; `/session` returns a
+  greeting with `greeting_audio_url`. Failures answer 503 `fallback: "browser"` (use Web Speech) or 400
+  `fallback: "retry"`.
+- `scripts/precache_demo.py`: renders every fixed sentence (greeting, fallbacks, all spec questions, document
+  checklists, eligibility messages, the personas' Hindi fix texts) to `data/audio/` (committed: 48 files,
+  4.3 MB, about Rs 7), so most demo audio plays instantly and offline.
+- `docs/FRONTEND_API.md`: full contract for the citizen app and the officer console (endpoints, response
+  shapes, UI events, voice fallback flow).
+- `tests/test_voice.py` (fake Sarvam via `httpx.MockTransport`, real ffmpeg). 132 tests pass in Docker.
+### Fixed
+- `rules.services.required_documents` crashed for widow pension (`age_proof` lists an undeclared
+  `birth_certificate`), so `widow_pension__required_documents` would have failed live; it also hid Aadhaar from
+  the widow checklist because Aadhaar is also an age-proof alternative.
+### Changed
+- Fixed sentences (`GREETING`, `ALL_OK`, `NOT_HEARD`, `checklist_phrase`) live in `agent/core.py` so their
+  cached audio always matches what the agent says.
+### Verified live (Docker)
+- STT: "मुझे आय प्रमाण पत्र बनवाना है बेटे की scholarship के लिए।" (codemix) in 0.8 s; TTS streamed in 0.8 s;
+  cached prompts instant; a full voice turn (record → reply via tools) in 5 s.
+
 ## [Docker + live run] — 2026-11-29 IST
 ### Added
 - `Dockerfile` (python:3.13-slim + libraqm + ffmpeg; build fails if Hindi shaping is unavailable),

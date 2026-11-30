@@ -153,3 +153,17 @@ Short ADR-style log. Newest at the bottom.
   identity-card hint no longer mentions Aadhaar.
 - **Reason:** `qwen3.8-27b` returned every identity-card field empty (a refusal); with the clarification it reads
   all 11 fields correctly. Overall accuracy went from 67.9% to 99.5%.
+
+## 2026-11-30 — Speech: Sarvam REST for STT, HTTP streaming for TTS, browser as fallback
+- **Decision:** push-to-talk clips go to Sarvam `saaras:v4` REST (`codemix`) after ffmpeg conversion to 16 kHz
+  WAV; replies are spoken with `bulbul:v4-flash` HTTP streaming (MP3), cached by text. Any provider failure
+  returns `fallback: "browser"`, and the web app switches to Web Speech (then typing / Wispr Flow).
+- **Reason:** sub-second STT and first audio in tests; nothing to deploy; the streaming WebSocket needs raw PCM
+  from an AudioWorklet (more moving parts than a demo needs).
+
+## 2026-11-30 — Reply audio by id, fixed sentences pre-rendered
+- **Decision:** every reply is registered under `tts_key(text)` and exposed as `audio_url: /tts/{key}.mp3`, so
+  an `<audio>` element can play it directly. Fixed sentences live in code and are pre-rendered into `data/audio/`
+  (committed).
+- **Reason:** the browser needs a plain URL; the finale may have bad Wi-Fi, and the greeting, every spec question,
+  the checklists and the persona fixes then play instantly with zero TTS calls.

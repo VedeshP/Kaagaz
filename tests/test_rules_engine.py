@@ -320,3 +320,10 @@ def test_one_different_word_is_a_mismatch_even_above_threshold():
     ok = precheck(spec, {}, {"aadhaar": {"name": "Ramesh Kumar Verma"},
                              "ration_card": {"head_name": "रमेश कुमार वर्मा"}, "salary_slip": {}}, today=TODAY)
     assert not reasons(ok, "name_mismatch")
+
+
+def test_required_documents_widow_pension_undeclared_alternative_and_shared_doc(specs):
+    docs = {d["id"]: d for d in required_documents(specs["widow_pension"])}
+    assert "aadhaar" in docs  # required on its own, even though it is also an age-proof alternative
+    alternatives = [m["id"] for m in docs["age_proof"]["one_of"]]
+    assert alternatives == ["aadhaar", "birth_certificate", "school_certificate"]

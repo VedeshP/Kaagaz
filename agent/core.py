@@ -28,6 +28,28 @@ FALLBACK_REPLY = {
     "hi": "माफ़ कीजिए, अभी जवाब देने में थोड़ी दिक्कत आ रही है। कृपया एक बार फिर बोलिए।",
     "en": "Sorry, I am having trouble answering right now. Please say that again.",
 }
+# Fixed sentences (pre-rendered as audio by scripts/precache_demo.py, so keep them stable).
+GREETING = {
+    "hi": "नमस्ते! मैं कागज़ हूँ। बोलिए, आपको कौन सा सरकारी काम करवाना है?",
+    "en": "Namaste! I am Kaagaz. Tell me, which government service do you need help with?",
+}
+ALL_OK = {
+    "hi": "सब कागज़ सही हैं। क्या मैं आवेदन जमा कर दूँ?",
+    "en": "All your papers match. Shall I submit the application?",
+}
+NOT_HEARD = {
+    "hi": "माफ़ कीजिए, आवाज़ साफ़ नहीं आई। कृपया एक बार फिर बोलिए, या नीचे लिख दीजिए।",
+    "en": "Sorry, I could not hear that clearly. Please say it again, or type it below.",
+}
+
+
+def checklist_phrase(documents: list[dict], lang: str = "hi") -> str | None:
+    """'Now send photos of: ...' for documents not received yet (None if nothing is missing)."""
+    hi = lang != "en"
+    missing = [d["name_hi" if hi else "name_en"] for d in documents if not d.get("have") and not d.get("optional")]
+    if not missing:
+        return None
+    return ("अब इन कागज़ों की फ़ोटो भेजिए: " if hi else "Now send photos of: ") + ", ".join(missing) + ("।" if hi else ".")
 
 LOCAL_TOOLS = [
     {"name": "set_service", "description": "Remember which service the citizen is applying for (an id from list_services).",
@@ -312,13 +334,10 @@ class Agent:
             if real:
                 first = real[0]
                 return first.get("fix_hi" if hi else "fix_en") or first.get("message_en", "")
-            return ("सब कागज़ सही हैं। क्या मैं आवेदन जमा कर दूँ?" if hi else
-                    "All your papers match. Shall I submit the application?")
+            return ALL_OK["hi" if hi else "en"]
         if checklist := by_type.get("checklist"):
-            missing = [d["name_hi" if hi else "name_en"] for d in checklist["documents"]
-                       if not d.get("have") and not d.get("optional")]
-            if missing:
-                return ("अब इन कागज़ों की फ़ोटो भेजिए: " if hi else "Now send photos of: ") + ", ".join(missing) + "।"
+            if phrase := checklist_phrase(checklist["documents"], "hi" if hi else "en"):
+                return phrase
         if s.service_id:
             try:
                 q = await self.mcp.call(f"{s.service_id}__questions", {"answered_keys": sorted(s.answers)})
