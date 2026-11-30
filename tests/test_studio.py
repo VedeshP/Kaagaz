@@ -60,6 +60,68 @@ def test_access_key_guards_the_officer_side_only(gov_client, monkeypatch):
     assert gov_client.get("/applications").status_code == 200  # the cookie now unlocks it
 
 
+def test_demo_user_is_limited(gov_client, monkeypatch):
+    monkeypatch.setenv("KAAGAZ_STUDIO_KEY", "s3cret")
+    assert gov_client.post("/studio/demo").status_code == 404  # off unless asked for
+    monkeypatch.setenv("KAAGAZ_DEMO_LOGIN", "1")
+    assert gov_client.get("/applications").status_code == 401
+    officer = {"X-Kaagaz-Key": "s3cret"}
+    ids = {}
+    for who in ("Ramesh Kumar Verma", "अनिल कुमार यादव", "Some Real Visitor"):
+        r = gov_client.post("/applications", headers=officer, json={"service_id": "income_certificate", "applicant_name": who})
+        ids[who] = r.json()["id"]
+
+    r = gov_client.post("/studio/demo")
+    cookie = r.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie and "s3cret" not in cookie
+    s = gov_client.get("/studio/session").json()
+    assert s["ok"] and s["role"] == "demo" and "s3cret" not in json.dumps(s)
+
+    body = GOOD[0].read_bytes()
+    assert gov_client.post("/services/specs?publish=true", content=body).status_code == 200
+    assert gov_client.post("/services/widow_pension/publish").status_code == 200
+    assert gov_client.get("/studio/samples").status_code == 200 and gov_client.get("/analytics/rejections").status_code == 200
+    # only the fictional people are visible, and only they can be decided
+    assert {a["applicant_name"] for a in gov_client.get("/applications").json()} == {"Ramesh Kumar Verma", "अनिल कुमार यादव"}
+    other = ids["Some Real Visitor"]
+    assert gov_client.get(f"/applications/{other}").status_code == 403
+    assert gov_client.patch(f"/applications/{other}", json={"status": "approved"}).status_code == 403
+    assert gov_client.patch(f"/applications/{ids['Ramesh Kumar Verma']}", json={"status": "approved"}).status_code == 200
+    # everything else is refused
+    assert gov_client.delete("/services/widow_pension").status_code == 403
+    assert gov_client.post("/applications", json={"service_id": "income_certificate", "applicant_name": "x"}).status_code == 403
+    assert gov_client.post("/studio/reset", json={"applications": True}).status_code == 403
+    assert gov_client.post("/studio/live/call", json={"name": "extract_document"}).status_code == 403
+    assert gov_client.post("/services/specs", content=b"#" * 100_001).status_code == 413
+    assert gov_client.post("/studio/reset").status_code == 200
+    # the officer still sees everything, and turning the demo off ends demo sessions
+    assert len(gov_client.get("/applications", headers=officer).json()) == 3
+    monkeypatch.setenv("KAAGAZ_DEMO_LOGIN", "")
+    assert gov_client.get("/applications").status_code == 401
+
+
+def test_demo_user_cannot_flood(gov_client, monkeypatch):
+    from govapi import studio
+    studio._demo_hits.clear()
+    monkeypatch.setenv("KAAGAZ_STUDIO_KEY", "s3cret")
+    monkeypatch.setenv("KAAGAZ_DEMO_LOGIN", "1")
+    gov_client.post("/studio/demo")
+    codes = [gov_client.post("/services/nope/publish").status_code for _ in range(studio.DEMO_WRITES_PER_MINUTE + 1)]
+    assert set(codes[:-1]) == {404} and codes[-1] == 429
+    studio._demo_hits.clear()
+
+
+def test_demo_cookie_does_not_open_the_mcp_server(monkeypatch):
+    from starlette.requests import Request
+
+    from common import access
+    monkeypatch.setenv("KAAGAZ_STUDIO_KEY", "s3cret")
+    monkeypatch.setenv("KAAGAZ_DEMO_LOGIN", "1")
+    cookie = f"{access.COOKIE}={access.demo_cookie_value()}".encode()
+    request = Request({"type": "http", "headers": [(b"cookie", cookie)]})
+    assert access.role(request) == "demo" and access.key_ok(request) is False
+
+
 # ---------- live MCP view ----------
 
 def test_publish_shows_up_live_within_a_second(tmp_path):
@@ -80,7 +142,7 @@ def test_publish_shows_up_live_within_a_second(tmp_path):
             assert kinds == ["spec_detected", *["tool_registered"] * 5, "clients_notified"]
 
             got = []
-            with httpx.stream("GET", f"{base}/live/events?after={before['seq']}", timeout=10) as r:
+            with httpx.stream("GET", f"{base}/live/events?after={before["seq"]}", timeout=30) as r:
                 for line in r.iter_lines():
                     if line.startswith("data:"):
                         got.append(json.loads(line[5:])["type"])
@@ -88,10 +150,10 @@ def test_publish_shows_up_live_within_a_second(tmp_path):
                         break
             assert got == kinds
 
-            call = httpx.post(f"{base}/live/call", json={"name": "old_age_pension__questions",
+            call = httpx.post(f"{base}/live/call", timeout=30, json={"name": "old_age_pension__questions",
                                                          "arguments": {"limit": 1}}).json()
             assert call["ok"] is True and "applicant_name" in json.dumps(call["result"])
-            assert httpx.post(f"{base}/live/call", json={"name": "nope"}).json()["ok"] is False
+            assert httpx.post(f"{base}/live/call", json={"name": "nope"}, timeout=30).json()["ok"] is False
             assert httpx.post(f"{base}/live/call", content=b"x").status_code == 400
         except Exception:
             dump_logs(stack["logs"])

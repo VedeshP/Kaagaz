@@ -1,5 +1,29 @@
 # Deployment plan
 
+Two hosts are prepared: **Google Cloud Run** (one command, usually inside the free tier) and **Render** (below).
+
+## Google Cloud Run
+Needs the `gcloud` CLI, logged in, and a project with billing enabled (Google requires it even for free use).
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy_cloud_run.ps1 -Project YOUR_PROJECT_ID
+```
+Add `-DryRun` to see every step without changing anything. The same command updates the site later, and picks up keys
+changed in `.env`. It stores the keys in Secret Manager, gives a dedicated service account access to only those, builds
+from the working folder (`.gcloudignore` keeps `.env` out), and prints the links.
+
+- Settings: 1 CPU, 1 GiB, Mumbai, scales to zero, **at most one instance** (sessions and the live view are in memory).
+- Free each month per billing account, shared by all its projects: 180,000 vCPU-seconds (50 hours of use at 1 CPU),
+  360,000 GiB-seconds, 2 million requests. An open Studio or assistant tab counts as use: close them.
+- It sleeps when idle; waking takes about 20 s, and data starts fresh. For demo day keep it awake:
+  `gcloud run services update kaagaz --region asia-south1 --min-instances 1` (costs money; set it back to 0 after).
+- Connections are cut after 60 minutes; the Studio reconnects by itself.
+- If the build fails on permissions, give the build account the role it needs:
+  `gcloud projects add-iam-policy-binding PROJECT --member serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com --role roles/run.builder`
+- Logs: `gcloud run services logs read kaagaz --region asia-south1 --limit 50`
+- Remove: `gcloud run services delete kaagaz --region asia-south1`
+
+# Render
+
 Kaagaz runs two ways from the same image:
 
 | | Command | Use |
@@ -37,6 +61,7 @@ reset. To keep it, add a disk on the paid plan ($0.25/GB per month) mounted at `
 Auto-deploy is off in the blueprint: use **Manual Deploy**, never during a demo.
 
 ## What protects a public deployment
+- `KAAGAZ_DEMO_LOGIN=1`: one-click, limited demo user for judges (see `docs/technical/08-security-reliability.md`).
 - `KAAGAZ_STUDIO_KEY`: the Studio, spec changes, applications, analytics, `/mcp` and `/live` need it. Reading published
   rules and the citizen app stay open. To connect Claude Desktop or MCP Inspector to `/mcp`, send the header
   `X-Kaagaz-Key: <key>`.

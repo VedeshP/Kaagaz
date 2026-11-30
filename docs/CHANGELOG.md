@@ -2,6 +2,14 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Cloud Run] — 2026-11-30 IST
+### Added
+- `scripts/deploy_cloud_run.ps1`, `.gcloudignore`, Cloud Run section in `docs/DEPLOY.md` (live in Mumbai; checked end to end).
+- One-click **demo user** in the Studio: a limited cookie, the officer key is never sent to the browser.
+- `scripts/sample_runs.py`: sample runs on a local or deployed site, as the demo user.
+### Tests
+- 173 passing in Docker.
+
 ## [Documentation] — 2026-11-30 IST
 ### Added
 - `DEMO_RUN_GUIDE.md`, finished `README.md` with screenshots, `docs/technical/` (8 documents), `docs/API_LIMITS.md`.

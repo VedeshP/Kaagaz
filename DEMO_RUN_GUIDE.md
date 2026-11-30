@@ -8,6 +8,28 @@ application returned; then a department uploads one file and Kaagaz learns a new
 
 ---
 
+## Judges: try it online, nothing to install
+Use Google Chrome. Put the two windows side by side.
+
+| | Link | Sign in |
+|---|---|---|
+| Citizen app | https://kaagaz-1093435993290.asia-south1.run.app/app/ | none |
+| Studio (government side) | https://kaagaz-1093435993290.asia-south1.run.app/gov/console/ | press **Continue as demo user** |
+
+1. The first visit may take about 20 seconds while the site wakes up.
+2. **Citizen:** follow [Part A](#part-a-the-citizen-about-2-minutes). On a phone or laptop, allow the microphone, or type. Use the
+   name buttons under the paper list instead of files; no download is needed.
+3. **Dynamic MCP:** in the Studio press the lightning icon, then **Upload** on *Old Age Pension*. Five tools appear, and
+   the new service shows up in the citizen app within about 3 seconds. Then try the file *with mistakes*.
+4. **Officer:** inbox icon; approve or reject a sample person's application, then ask for the status in the citizen app.
+5. **Reset demo** (lightning icon) starts over.
+
+Everyone shares one site: if a service disappears, another visitor pressed Reset. Press Upload again.
+The demo user can do everything in this guide except: see or decide applications of anyone other than the four fictional
+people, delete services, run paid document reading, or use the raw MCP endpoint.
+
+The rest of this guide is for running it on your own computer.
+
 ## 1. Before you start (once)
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it.
 2. Use **Google Chrome**. (Microphone and drag-and-drop were tested there.)
@@ -110,6 +132,18 @@ Keep both windows visible.
 2. Write a reason, for example **राशन कार्ड पर नाम अलग है; शपथ पत्र लगाइए।** and press **Reject**.
 3. In the citizen app ask again: **मेरा आवेदन कहाँ तक पहुँचा?** Kaagaz reads out the officer's reason.
 4. Chart icon (Insights): which problems were caught before submission.
+
+## Fill a site with sample runs
+Plays four citizens, approves one application, rejects one, puts one under review, and checks the dynamic MCP server.
+Takes about 3 minutes and needs no key. On your computer:
+```powershell
+docker compose --profile tools run --rm -T tools python scripts/sample_runs.py
+```
+On the online site (do this before judging; the site loses its data when it sleeps):
+```powershell
+docker compose --profile tools run --rm -T tools python scripts/sample_runs.py --url https://kaagaz-1093435993290.asia-south1.run.app
+```
+It must end with `ALL PASSED`.
 
 ## Run it again
 1. Studio > lightning icon > **Reset demo**.

@@ -474,11 +474,16 @@ function unlock() {
   unlocking = true;
   const d = $("dlg"), err = h("p", { style: "color:var(--red);min-height:1.4em" });
   const input = h("input", { type: "password", id: "key", autocomplete: "current-password" });
-  d.replaceChildren(h("form", { onsubmit: async (e) => { e.preventDefault(); try { await post("studio/session", { key: input.value }); location.reload(); } catch { err.textContent = "That key is not right."; input.select(); } } },
-    h("h2", {}, "Studio is locked"), h("p", {}, "Enter the officer key for this deployment."), h("label", { for: "key" }, "Officer key"), input, err, h("div", { class: "row" }, h("button", { class: "btn go" }, "Unlock"))));
+  const demo = S.demoLogin && h("button", { class: "btn go big", type: "button", icon: "play", onclick: async () => {
+    try { await post("studio/demo"); location.reload(); } catch (e) { err.textContent = e.message; }
+  } }, "Continue as demo user");
+  d.replaceChildren(h("h2", {}, S.demoLogin ? "Welcome to Kaagaz Studio" : "Studio is locked"),
+    demo ? h("p", {}, "The demo user can upload and publish rule files, run the tools, decide the sample applications and reset the demo.") : "", demo || "",
+    h(demo ? "details" : "div", {}, demo ? h("summary", {}, "Sign in with the officer key") : "", h("form", { onsubmit: async (e) => { e.preventDefault(); try { await post("studio/session", { key: input.value }); location.reload(); } catch { err.textContent = "That key is not right."; input.select(); } } },
+    h("p", {}, "Enter the officer key for this deployment."), h("label", { for: "key" }, "Officer key"), input, err, h("div", { class: "row" }, h("button", { class: demo ? "btn" : "btn go" }, "Unlock")))));
   d.oncancel = (e) => e.preventDefault();
   if (!d.open) d.showModal();
-  input.focus();
+  (demo || input).focus();
 }
 
 document.querySelectorAll("[data-view]").forEach((b) => { if (b.tagName === "BUTTON") b.onclick = () => setView(b.dataset.view); });
@@ -525,6 +530,8 @@ async function boot() {
   canvas = new Canvas({ select, add: addItem });
   setView(S.view); renderSide(); renderDock();
   const sess = await api("studio/session").catch(() => ({}));
+  S.demoLogin = !!sess.demo; S.role = sess.role;
+  $("role").textContent = S.role === "demo" ? "Demo user" : "";
   S.appUrl = sess.app_url || `${location.protocol}//${location.hostname}:8012/`;
   $("app-link").href = S.appUrl;
   if (sess.locked && !sess.ok) return unlock();

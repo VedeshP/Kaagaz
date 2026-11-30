@@ -8,8 +8,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
+import re
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
 import httpx
@@ -29,6 +33,45 @@ SAMPLES = Path(__file__).resolve().parent.parent / "specs" / "samples"
 GUARDED = ("/services", "/applications", "/analytics", "/studio/")
 _tasks: set[asyncio.Task] = set()
 
+# What the one-click demo user may do: everything the demo guide shows, and nothing else. Not deleting services,
+# not clearing applications, and (in govapi/applications.py) only applications of the fictional sample people.
+DEMO_ALLOWED = [(method, re.compile(pattern)) for method, pattern in (
+    ("POST", r"/services/specs(/validate)?"),
+    ("POST", r"/services/[a-z0-9_]+/(publish|unpublish)"),
+    ("GET", r"/applications(/[A-Z0-9-]+)?"),
+    ("PATCH", r"/applications/[A-Z0-9-]+"),
+    ("GET", r"/analytics/rejections"),
+    ("GET", r"/studio/(samples|live/state|live/events)"),
+    ("POST", r"/studio/reset"),
+    ("POST", r"/studio/live/call"),
+)]
+DEMO_MAX_BODY = 100_000
+DEMO_WRITES_PER_MINUTE = 40
+DEMO_BLOCKED_TOOLS = {"extract_document"}  # costs AI credit
+_demo_hits: dict[str, deque] = defaultdict(deque)
+
+
+def demo_refusal(request: Request, path: str) -> tuple[int, str] | None:
+    if not any(request.method == m and p.fullmatch(path) for m, p in DEMO_ALLOWED):
+        return 403, "The demo user cannot do this. Sign in with the officer key."
+    if request.method == "GET" or path.endswith("/validate"):
+        return None
+    length = request.headers.get("content-length", "")
+    if request.method != "PATCH" and path.startswith("/services/specs") and not length.isdigit():
+        return 411, "Content-Length required"
+    if length.isdigit() and int(length) > DEMO_MAX_BODY:
+        return 413, "This file is too large for a rule file."
+    if len(_demo_hits) > 2000:
+        _demo_hits.clear()
+    visitor = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "?")
+    hits, now = _demo_hits[visitor], time.monotonic()
+    while hits and now - hits[0] > 60:
+        hits.popleft()
+    if len(hits) >= DEMO_WRITES_PER_MINUTE:
+        return 429, "Too many changes in one minute. Please wait a little."
+    hits.append(now)
+    return None
+
 
 def mcp_base() -> str:
     """http://mcp:8011/mcp -> http://mcp:8011"""
@@ -37,9 +80,14 @@ def mcp_base() -> str:
 
 async def gate(request: Request, call_next):
     path = request.scope["path"].removeprefix(request.scope.get("root_path", ""))
-    is_open = path == "/studio/session" or (request.method == "GET" and path.startswith("/services"))
-    if path.startswith(GUARDED) and not is_open and request.method != "OPTIONS" and not access.key_ok(request):
-        return JSONResponse({"detail": "key required"}, status_code=401)
+    is_open = path in ("/studio/session", "/studio/demo") or (request.method == "GET" and path.startswith("/services"))
+    if path.startswith(GUARDED) and not is_open and request.method != "OPTIONS":
+        role = access.role(request)
+        if role is None:
+            return JSONResponse({"detail": "key required"}, status_code=401)
+        if role == "demo" and (no := demo_refusal(request, path)):
+            return JSONResponse({"detail": no[1]}, status_code=no[0])
+        request.state.role = role
     response = await call_next(request)
     if (request.method in ("POST", "DELETE") and path.startswith("/services") and response.status_code < 300
             and not path.endswith("/validate")):
@@ -67,7 +115,8 @@ class Unlock(BaseModel):
 
 @router.get("/session")
 def session(request: Request) -> dict:
-    return {"locked": bool(access.key()), "ok": access.key_ok(request), "app_url": os.getenv("KAAGAZ_APP_URL") or ""}
+    return {"locked": bool(access.key()), "ok": access.role(request) is not None,
+            "role": access.role(request), "demo": access.demo_enabled(), "app_url": os.getenv("KAAGAZ_APP_URL") or ""}
 
 
 @router.post("/session")
@@ -75,10 +124,22 @@ async def unlock(body: Unlock, request: Request, response: Response) -> dict:
     if access.key() and not access.matches(body.key):
         await asyncio.sleep(0.7)
         raise HTTPException(401, "wrong key")
-    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-    response.set_cookie(access.COOKIE, access.cookie_value(), httponly=True, samesite="strict", secure=https,
-                        max_age=7 * 86400)
+    _sign_in(request, response, access.cookie_value(), days=7)
     return {"ok": True}
+
+
+@router.post("/demo")
+def demo_sign_in(request: Request, response: Response) -> dict:
+    """One-click sign-in for judges: a limited cookie, no key involved."""
+    if not access.demo_enabled():
+        raise HTTPException(404, "demo sign-in is off")
+    _sign_in(request, response, access.demo_cookie_value(), days=1)
+    return {"ok": True, "role": "demo"}
+
+
+def _sign_in(request: Request, response: Response, value: str, days: int) -> None:
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    response.set_cookie(access.COOKIE, value, httponly=True, samesite="strict", secure=https, max_age=days * 86400)
 
 
 @router.get("/samples")
@@ -100,8 +161,10 @@ class Reset(BaseModel):
 
 
 @router.post("/reset")
-async def reset(body: Reset | None = None) -> dict:
-    """Demo reset: only the seeded services remain, at version 1. Repeat the demo as often as you like."""
+async def reset(request: Request, body: Reset | None = None) -> dict:
+    if body and body.applications and getattr(request.state, "role", "") == "demo":
+        raise HTTPException(403, "The demo user cannot clear applications.")
+    # Demo reset: only the seeded services remain, at version 1. Repeat the demo as often as you like.
     with db.connect() as c:
         removed = [r["id"] for r in c.execute("SELECT id FROM services")]
         c.execute("DELETE FROM services")
@@ -132,7 +195,15 @@ async def live_state():
 
 @router.post("/live/call")
 async def live_call(request: Request):
-    return await _forward("POST", "/live/call", await request.body(), timeout=90)
+    body = await request.body()
+    if getattr(request.state, "role", "") == "demo":
+        try:
+            name = json.loads(body).get("name")
+        except (ValueError, AttributeError):
+            name = None
+        if name in DEMO_BLOCKED_TOOLS:
+            raise HTTPException(403, "The demo user cannot run this tool: it uses paid AI credit.")
+    return await _forward("POST", "/live/call", body, timeout=90)
 
 
 @router.get("/live/events")

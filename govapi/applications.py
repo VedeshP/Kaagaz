@@ -6,14 +6,18 @@ pullable through the mock e-District API (real API Setu contract).
 
 from __future__ import annotations
 
+import json
 import secrets
 from datetime import date, timedelta
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from common.masking import mask
+from common.text import fold_name
 
 from . import db
 from .registry import get_spec
@@ -64,6 +68,18 @@ def _out(row) -> ApplicationOut:
     return ApplicationOut(**d, status_hi=STATUS_HI.get(d["status"], ""))
 
 
+@lru_cache(maxsize=1)
+def _sample_people() -> set[str]:
+    path = Path(__file__).resolve().parent.parent / "data" / "personas.json"
+    people = json.loads(path.read_text(encoding="utf-8"))["personas"]
+    return {fold_name(p[k]) for p in people for k in ("name_hi", "name_en")}
+
+
+def visible(request: Request, app: ApplicationOut) -> bool:
+    """The public demo user sees only the fictional sample people, never what other visitors entered."""
+    return getattr(request.state, "role", "officer") != "demo" or fold_name(app.applicant_name) in _sample_people()
+
+
 def load(application_id: str) -> ApplicationOut:
     with db.connect() as c:
         row = c.execute("SELECT * FROM applications WHERE id=?", (application_id,)).fetchone()
@@ -97,7 +113,7 @@ def submit_application(app: ApplicationIn) -> ApplicationOut:
 
 @router.get("/applications", operation_id="list_applications", response_model=list[ApplicationOut],
             summary="[PROPOSED] List applications (officer inbox)")
-def list_applications(status: str | None = None, service_id: str | None = None) -> list[ApplicationOut]:
+def list_applications(request: Request, status: str | None = None, service_id: str | None = None) -> list[ApplicationOut]:
     sql, args = "SELECT * FROM applications WHERE 1=1", []
     if status:
         sql, args = sql + " AND status=?", [*args, status]
@@ -105,13 +121,16 @@ def list_applications(status: str | None = None, service_id: str | None = None) 
         sql, args = sql + " AND service_id=?", [*args, service_id]
     with db.connect() as c:
         rows = c.execute(sql + " ORDER BY created_at DESC, id DESC", args).fetchall()
-    return [_out(r) for r in rows]
+    return [a for a in map(_out, rows) if visible(request, a)]
 
 
 @router.get("/applications/{application_id}", operation_id="get_application",
             response_model=ApplicationOut, summary="[PROPOSED] Application status and history")
-def get_application(application_id: str) -> ApplicationOut:
-    return load(application_id)
+def get_application(request: Request, application_id: str) -> ApplicationOut:
+    app = load(application_id)
+    if not visible(request, app):
+        raise HTTPException(403, "The demo user can only see the sample people's applications.")
+    return app
 
 
 def _issue_certificate(c, app: dict, doctype: str, authority: str) -> dict:
@@ -134,10 +153,10 @@ def _issue_certificate(c, app: dict, doctype: str, authority: str) -> dict:
 
 @router.patch("/applications/{application_id}", operation_id="decide_application",
               response_model=ApplicationOut, summary="[PROPOSED] Officer marks under review, approves or rejects")
-def decide_application(application_id: str, decision: ApplicationDecision) -> ApplicationOut:
+def decide_application(request: Request, application_id: str, decision: ApplicationDecision) -> ApplicationOut:
     if decision.status == "rejected" and not decision.reason:
         raise HTTPException(400, "A reason is required to reject an application")
-    app = load(application_id).model_dump()
+    app = get_application(request, application_id).model_dump()
     spec = get_spec(app["service_id"])
     with db.connect() as c:
         certificate = app["certificate"]

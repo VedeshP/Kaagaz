@@ -8,6 +8,10 @@ Built for **HackOS "India Runs on Voice"** (Scaler × Wispr Flow), civic service
 **🎙️ Built by voice with Wispr Flow.** This codebase was built by dictating prompts to coding agents through Wispr
 Flow. In the product, citizens speak Hindi (Sarvam), and Wispr Flow users can dictate straight into the text box.
 
+### 🌐 Try it online
+[Citizen app](https://kaagaz-1093435993290.asia-south1.run.app/app/) · [Studio](https://kaagaz-1093435993290.asia-south1.run.app/gov/console/) (press **Continue as demo user**, no password). The first visit can
+take about 20 seconds. Please use the sample papers only.
+
 ### ▶ Running the demo? Follow [DEMO_RUN_GUIDE.md](DEMO_RUN_GUIDE.md)
 It has the exact sentences to say, the files to upload, checks to do beforehand, and what to do if something fails.
 
@@ -63,7 +67,7 @@ docker compose up --build -d --wait
 | MCP endpoint | http://localhost:8011/mcp |
 | API docs | http://localhost:8012/docs and http://localhost:8010/docs |
 
-Tests (170, no API keys needed):
+Tests (173, no API keys needed):
 ```bash
 docker compose --profile test run --rm tests
 ```
