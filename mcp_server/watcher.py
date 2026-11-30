@@ -21,9 +21,11 @@ from fastmcp.server.providers.openapi import MCPType, OpenAPIProvider, RouteMap
 from mcp_types import ToolListChangedNotification
 from mcp_types.version import MODERN_PROTOCOL_VERSIONS
 
+from common import access
 from common.spec import RuleSpec, load_specs_dir
 
 from . import config, generator
+from .live import bus
 
 log = logging.getLogger("kaagaz.mcp")
 
@@ -77,6 +79,7 @@ class ServiceRegistry:
         self.reported: set[str] = set()
         self.certificates_mounted = False
         self.last_changes: list[str] = []
+        self._lock = asyncio.Lock()
 
     def get(self, service_id: str) -> RuleSpec:
         if service_id not in self.specs:
@@ -108,6 +111,7 @@ class ServiceRegistry:
         """Register / replace / remove tools so they match `specs`. Returns change lines."""
         changes = []
         for sid in set(self.specs) - set(specs):
+            bus.emit("spec_removed", service_id=sid)
             self._remove_tools(sid)
             del self.specs[sid], self.fingerprints[sid]
             changes.append(f"removed {sid}")
@@ -116,11 +120,15 @@ class ServiceRegistry:
             if self.fingerprints.get(sid) == fp:
                 continue
             is_new = sid not in self.specs
+            bus.emit("spec_detected", service_id=sid, version=spec.version, is_new=is_new, name=spec.name,
+                     questions=len(spec.questions), docs=len(spec.required_docs), checks=len(spec.checks),
+                     rules=len(spec.eligibility))
             if not is_new:
                 self._remove_tools(sid)
             self.specs[sid], self.fingerprints[sid] = spec, fp
             for tool in generator.build_tools(spec, self.get, self.submit, self.report):
                 self.mcp.add_tool(tool)
+                bus.emit("tool_registered", tool=tool.name, service_id=sid)
             changes.append(f"{'added' if is_new else 'updated'} {sid} v{spec.version}")
         return changes
 
@@ -128,10 +136,15 @@ class ServiceRegistry:
         for name in generator.tool_names(sid):
             try:
                 self.mcp.local_provider.remove_tool(name)
+                bus.emit("tool_removed", tool=name, service_id=sid)
             except Exception:  # already gone
                 pass
 
     async def refresh(self) -> list[str]:
+        async with self._lock:  # a publish nudge and the poll loop may overlap
+            return await self._refresh()
+
+    async def _refresh(self) -> list[str]:
         changes = []
         specs = await self.fetch_specs()
         if specs is not None:
@@ -142,7 +155,8 @@ class ServiceRegistry:
             self.last_changes = changes
             log.info("tools changed: %s", "; ".join(changes))
             await self.mcp.notify_tools_changed()  # 2026-07-28 listen streams
-            await self.sessions.broadcast_tools_changed()  # handshake-era sessions
+            sent = await self.sessions.broadcast_tools_changed()  # handshake-era sessions
+            bus.emit("clients_notified", sessions=sent, changes=changes)
         return changes
 
     async def poll_forever(self) -> None:
@@ -156,7 +170,7 @@ class ServiceRegistry:
     # ----- govapi calls -----
 
     async def submit(self, packet: dict) -> dict:
-        resp = await self.http.post("/applications", json=packet)
+        resp = await self.http.post("/applications", json=packet, headers=access.headers())
         resp.raise_for_status()
         return resp.json()
 
@@ -169,7 +183,8 @@ class ServiceRegistry:
         issues = [{"code": i["code"], "reason": i["reason"], "severity": i["severity"]} for i in result["issues"]]
         try:
             await self.http.post("/analytics/precheck-events",
-                                 json={"service_id": service_id, "issues": issues, "session": key[:16]})
+                                 json={"service_id": service_id, "issues": issues, "session": key[:16]},
+                                 headers=access.headers())
         except httpx2.HTTPError as e:
             log.warning("could not report analytics: %s", e)
 

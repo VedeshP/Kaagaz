@@ -2,6 +2,44 @@
 
 All notable changes to Kaagaz, phase by phase. Format: Keep a Changelog (`Added / Changed / Fixed / Removed`).
 
+## [Documentation] — 2026-11-30 IST
+### Added
+- `DEMO_RUN_GUIDE.md`, finished `README.md` with screenshots, `docs/technical/` (8 documents), `docs/API_LIMITS.md`.
+- `scripts/check_limits.py`: are the keys working, how much Groq allowance is left.
+### Changed
+- The image's default command is `serve.py` (Compose still sets one command per service).
+### Verified
+- The demo guide was run in Chrome with real file drags and manual photo uploads; `render.yaml` passes Render's schema.
+
+## [Frontend, live voice, Studio, deployment] — 2026-11-30 IST
+### Added
+- Landing page (`web/`): WebGL silk hero, bilingual (Hindi first), live tool count, real SPECIMEN example.
+- Voice assistant (`web/app/`): live conversation mode with an audio-reactive glow, live Hindi/English transcription
+  while speaking, word-by-word captions while Kaagaz speaks, tap to interrupt, document checklist with camera upload
+  and one-tap SPECIMEN papers, issue / application / status cards, "my application" panel.
+- `/ws/stt`: relay to Sarvam realtime STT (saaras:v4, partial transcripts). Falls back to the browser's
+  SpeechRecognition, then to recording + `/voice`.
+- Studio (`govapi/static/console/`): Monaco editor, two-way flow canvas, inspector forms that edit the YAML and keep
+  comments, live validation with line numbers, MCP event log, tool list and tester, versions, applications, insights.
+- Repeatable live demo: drag or upload a rule file -> five tools, timed (about 0.15-0.4 s); four sample files in
+  `specs/samples/` (one broken on purpose); "Upload all"; "Reset demo".
+- MCP live view: `/live/state`, `/live/events` (SSE), `/live/call`, `/live/refresh`; govapi nudges the MCP server on
+  publish (polling stays as backup) and proxies the view at `/studio/live/*`.
+- `serve.py` (everything in one process, one port), `render.yaml`, `docs/DEPLOY.md`; optional officer key
+  (`KAAGAZ_STUDIO_KEY`) and per-visitor rate limit (`KAAGAZ_RATE_LIMIT`).
+### Changed
+- Turns that follow from the rules alone (service named, answer given, photos sent, consent, status) skip the
+  conversation model: 10-25 s -> about 0.2-3 s on the Groq free tier.
+- Spec cache in the agent lives 3 s, so a republished rule file takes effect in running conversations.
+### Fixed
+- Text sat 0.16 em too high in every button (font metrics of Anek): corrected with `ascent-override` / `descent-override`.
+- Seams in the voice glow and a heavy landing animation (lattice noise replaced, lower render resolution).
+- The model once submitted an application when the citizen only asked for its status. Submitting now needs clear
+  consent in that turn; `__submit` is refused on a status question whatever the model decides.
+- A choice dropped by the extractor ("खेती और मज़दूरी") is recovered from the words for the question just asked.
+### Tests
+- 170 passing in Docker (30 new).
+
 ## [End-to-end live check] — 2026-11-30 IST
 ### Verified live (Docker, real LLM on Groq free tier, real Sarvam, real vision cache)
 - UC1 happy path: question by question → photos read → "सब कागज़ सही हैं" → submitted (`UP-INC-2026-000005`,

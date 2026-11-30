@@ -182,3 +182,16 @@ Short ADR-style log. Newest at the bottom.
   `govapi/static/console/` (served at govapi's `/console/`), both bind-mounted.
 - **Reason:** same origin as the APIs (no CORS, relative URLs), microphone allowed on localhost, and still one
   `docker compose up` to run everything.
+
+## 2026-11-30 — Frontend without a build step
+- **Decision:** plain HTML/CSS/ES modules; Monaco, the `yaml` library and fonts are vendored (trimmed, licences kept).
+- **Reason:** works offline on stage, bind-mounted live editing, no Node in the Docker image.
+
+## 2026-11-30 — Consent and status are decided by rules, not the model
+- **Decision:** submit only on an explicit "submit it", or a plain yes right after "shall I submit?"; a status question
+  can never submit; service choice, next question, precheck and status replies skip the model.
+- **Reason:** a small model submitted on "मेरा आवेदन कहाँ तक पहुँचा?". Also removes most of the rate-limit waiting.
+
+## 2026-11-30 — One process for hosting, three services for development
+- **Decision:** `serve.py` mounts the same three apps on one port; they still talk HTTP and MCP on localhost.
+- **Reason:** one $7 Render instance instead of three; the dynamic MCP behaviour shown is the real one.

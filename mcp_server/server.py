@@ -24,6 +24,7 @@ from typing import Literal
 import httpx2
 from fastmcp import FastMCP
 
+from common import access
 from common.location import gazetteer
 from common.location import resolve_location as lgd_resolve
 from common.pincode import validate_pincode as check_pincode
@@ -31,7 +32,7 @@ from rules.services import resolve_prerequisites as plan_prerequisites
 from vision.compare import compare_documents as vision_compare
 from vision.extract import extract_document as vision_extract
 
-from . import config, generator
+from . import config, generator, live
 from .watcher import ServiceRegistry, SessionTracker
 
 log = logging.getLogger("kaagaz.mcp")
@@ -59,10 +60,11 @@ mcp = FastMCP(
         "data, <id>__precheck to find problems BEFORE submitting, then <id>__submit. Verify existing "
         "certificates with verify_certificate. The tool list changes when departments publish services."
     ),
-    middleware=[sessions],
+    middleware=[sessions, live.CallLogger()],
     lifespan=lifespan,
 )
 registry = ServiceRegistry(mcp, sessions, http)
+live.mount(mcp, registry)
 
 
 def _service_summary(spec) -> dict:
@@ -132,7 +134,7 @@ async def verify_certificate(
 async def get_application_status(application_id: str) -> dict:
     """Status of a submitted application (submitted / under_review / approved / rejected),
     with history and officer remarks (e.g. the rejection reason and what to fix)."""
-    resp = await http.get(f"/applications/{application_id}")
+    resp = await http.get(f"/applications/{application_id}", headers=access.headers())
     if resp.status_code == 404:
         return {"found": False, "application_id": application_id}
     resp.raise_for_status()

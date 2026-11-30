@@ -1,0 +1,17 @@
+# Render Blueprint: the whole of Kaagaz in one container (see docs/DEPLOY.md).
+services:
+  - type: web
+    name: kaagaz
+    runtime: docker
+    plan: 0.5c-512mb          # $7/month, always on. "free" works too, but sleeps and is slow to start.
+    region: singapore         # closest to India
+    dockerCommand: python serve.py
+    healthCheckPath: /health
+    autoDeployTrigger: "off"  # deploy by hand, never in the middle of a demo
+    envVars:
+      - {key: PORT, value: "10000"}
+      - {key: KAAGAZ_RATE_LIMIT, value: "60"}
+      - {key: KAAGAZ_STUDIO_KEY, generateValue: true}   # officer key for the Studio; read it in the dashboard
+      - {key: SARVAM_API_KEY, sync: false}
+      - {key: GEMINI_API_KEY, sync: false}
+      - {key: GROQ_API_KEY, sync: false}

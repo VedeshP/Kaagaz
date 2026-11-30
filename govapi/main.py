@@ -11,11 +11,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import analytics, applications, registry
+from . import analytics, applications, registry, studio
 from .mocks import edistrictup, namematch, saral
 from .seed import seed
 
@@ -42,6 +43,10 @@ app = FastAPI(
 )
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.middleware("http")(studio.gate)
+
+app.include_router(studio.router)
 app.include_router(registry.router)
 app.include_router(applications.router)
 app.include_router(analytics.router)
@@ -57,7 +62,7 @@ CONSOLE = Path(__file__).resolve().parent / "static" / "console"
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
     """The officer console (static/console/index.html) once it exists; the API docs until then."""
-    return RedirectResponse("/console/" if (CONSOLE / "index.html").exists() else "/docs")
+    return RedirectResponse("console/" if (CONSOLE / "index.html").exists() else "docs")
 
 
 app.mount("/console", StaticFiles(directory=CONSOLE, html=True, check_dir=False), name="console")

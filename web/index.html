@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>कागज़ · Kaagaz</title>
+<meta name="description" content="Kaagaz: a voice caseworker for government paperwork in Hindi. It checks every paper before you apply.">
+<meta name="theme-color" content="#050302">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek-devanagari.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/landing.css">
+</head>
+<body>
+<section class="hero">
+  <canvas id="silk" aria-hidden="true"></canvas>
+  <div class="frame">
+    <header class="top">
+      <a class="brand" href="/"><svg class="i"><use href="/assets/icons.svg#logo"/></svg><span data-hi="कागज़" data-en="Kaagaz">कागज़</span></a>
+      <nav aria-label="Main">
+        <a class="on" href="#" data-hi="शुरू" data-en="Home">शुरू</a>
+        <a href="#catch" data-hi="गलती पकड़ना" data-en="Catching errors">गलती पकड़ना</a>
+        <a href="#how" data-hi="कैसे चलता है" data-en="How it works">कैसे चलता है</a>
+        <a href="#depts" data-hi="विभागों के लिए" data-en="For departments">विभागों के लिए</a>
+      </nav>
+      <div class="top-r">
+        <button class="lang" id="lang" aria-label="Switch language">EN</button>
+        <a class="ghost" data-studio href="/gov/console/" data-hi="Studio खोलें" data-en="Open Studio">Studio खोलें</a>
+      </div>
+    </header>
+
+    <div class="hero-body">
+      <div class="cards" aria-hidden="true">
+        <div class="card-a">
+          <div class="card-h"><span data-hi="नाम का मिलान" data-en="Name match">नाम का मिलान</span><svg class="i"><use href="/assets/icons.svg#scan-text"/></svg></div>
+          <div class="dial">
+            <small data-hi="आधार और राशन कार्ड" data-en="Aadhaar and ration card">आधार और राशन कार्ड</small>
+            <b id="score">0</b>
+            <div class="ruler" id="ruler"></div>
+            <div class="ticks"><i>0</i><i>25</i><i>50</i><i>75</i><i>100</i></div>
+          </div>
+          <div class="card-btn" data-hi="शपथ पत्र लगाइए" data-en="Attach an affidavit">शपथ पत्र लगाइए</div>
+        </div>
+        <div class="card-b">
+          <span data-hi="दो कागज़, दो नाम" data-en="Two papers, two names">दो कागज़, दो नाम</span>
+          <p>रमेश <mark>कुमार</mark> वर्मा</p>
+          <p>रमेश <mark>के.</mark> वर्मा</p>
+        </div>
+      </div>
+      <div class="pitch">
+        <h1 data-hi="बोलिए।<br>कागज़ हम जाँचेंगे।" data-en="Speak.<br>We check the papers.">बोलिए।<br>कागज़ हम जाँचेंगे।</h1>
+        <a class="cta" href="/app/"><svg class="i"><use href="/assets/icons.svg#mic"/></svg><span data-hi="कागज़ से बात करें" data-en="Talk to Kaagaz">कागज़ से बात करें</span></a>
+      </div>
+    </div>
+
+    <div class="hero-foot">
+      <p data-hi="सरकारी आवेदन अक्सर छोटी गलतियों पर लौट आते हैं। कागज़ हिंदी में पूछता है, फ़ोटो पढ़ता है, और जमा करने से पहले गलती बता देता है।" data-en="Government applications often come back over small mistakes. Kaagaz asks in Hindi, reads your photos, and tells you what is wrong before you submit.">सरकारी आवेदन अक्सर छोटी गलतियों पर लौट आते हैं। कागज़ हिंदी में पूछता है, फ़ोटो पढ़ता है, और जमा करने से पहले गलती बता देता है।</p>
+      <div class="live" id="live" hidden><span class="pulse"></span><div><b id="live-n"></b><small id="live-t"></small></div></div>
+    </div>
+  </div>
+</section>
+
+<main>
+<section class="catch" id="catch">
+  <h2 data-hi="आदमी एक, नाम दो।<br>यहीं आवेदन अटकता है।" data-en="One man, two spellings.<br>This is where applications stall.">आदमी एक, नाम दो।<br>यहीं आवेदन अटकता है।</h2>
+  <div class="papers">
+    <figure><div class="crop id"></div><figcaption data-hi="पहचान पत्र" data-en="Identity card">पहचान पत्र</figcaption></figure>
+    <figure><div class="crop rc"></div><figcaption data-hi="राशन कार्ड" data-en="Ration card">राशन कार्ड</figcaption></figure>
+  </div>
+  <div class="fix">
+    <button class="say" id="say" aria-label="Play the advice"><svg class="i"><use href="/assets/icons.svg#volume-2"/></svg></button>
+    <blockquote id="fix" data-hi='राशन कार्ड पर आपका नाम ("Ramesh K. Verma") आधार ("Ramesh Kumar Verma") से अलग लिखा है। इस वजह से लेखपाल आवेदन लौटा सकता है। अभी के लिए एक शपथ पत्र (एफ़िडेविट) लगा दीजिए, जिसमें लिखा हो कि दोनों नाम आपके ही हैं। बाद में पूर्ति कार्यालय या जन सेवा केंद्र जाकर राशन कार्ड में नाम ठीक करवा लीजिए।' data-en='Your name on the ration card ("Ramesh K. Verma") is not the same as on your Aadhaar ("Ramesh Kumar Verma"). The Lekhpal may send the application back. For now, attach a notarised affidavit saying both names are yours ("one and the same person"). Later, get the ration card corrected at the supply office or a Jan Seva Kendra.'></blockquote>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <h2 data-hi="चार कदम, एक बातचीत" data-en="Four steps, one conversation">चार कदम, एक बातचीत</h2>
+  <ol>
+    <li><svg class="i"><use href="/assets/icons.svg#audio-lines"/></svg><h3 data-hi="बोलकर बताइए" data-en="Say it">बोलकर बताइए</h3><p data-hi="एक बार में एक सवाल, आसान हिंदी में। जो आप बोलते हैं, वह उसी समय स्क्रीन पर लिखा दिखता है।" data-en="One question at a time, in plain Hindi. Your words appear on screen as you speak.">एक बार में एक सवाल, आसान हिंदी में। जो आप बोलते हैं, वह उसी समय स्क्रीन पर लिखा दिखता है।</p></li>
+    <li><svg class="i"><use href="/assets/icons.svg#camera"/></svg><h3 data-hi="कागज़ की फ़ोटो दीजिए" data-en="Photograph the papers">कागज़ की फ़ोटो दीजिए</h3><p data-hi="नाम, पता, जन्म तिथि अपने आप पढ़ी जाती है। जहाँ शक हो, कागज़ आपसे पूछता है।" data-en="Name, address and birth date are read for you. Where it is unsure, Kaagaz asks.">नाम, पता, जन्म तिथि अपने आप पढ़ी जाती है। जहाँ शक हो, कागज़ आपसे पूछता है।</p></li>
+    <li><svg class="i"><use href="/assets/icons.svg#list-checks"/></svg><h3 data-hi="गलती पहले जानिए" data-en="Hear the problems first">गलती पहले जानिए</h3><p data-hi="हर जाँच विभाग के नियम से होती है, अंदाज़े से नहीं। गलती के साथ उसका हल भी मिलता है।" data-en="Every check follows the department's rule, not a guess. Each problem comes with its fix.">हर जाँच विभाग के नियम से होती है, अंदाज़े से नहीं। गलती के साथ उसका हल भी मिलता है।</p></li>
+    <li><svg class="i"><use href="/assets/icons.svg#file-text"/></svg><h3 data-hi="जमा कीजिए, पूछते रहिए" data-en="Submit, then ask">जमा कीजिए, पूछते रहिए</h3><p data-hi="भरा हुआ PDF मिलता है। बाद में पूछिए: मेरा आवेदन कहाँ तक पहुँचा?" data-en="You get a filled PDF. Later, just ask: where is my application?">भरा हुआ PDF मिलता है। बाद में पूछिए: मेरा आवेदन कहाँ तक पहुँचा?</p></li>
+  </ol>
+</section>
+
+<section class="depts" id="depts">
+  <div>
+    <h2 data-hi="विभाग एक फ़ाइल दे,<br>कागज़ नई सेवा सीख ले।" data-en="Upload one file.<br>Kaagaz learns a service.">विभाग एक फ़ाइल दे,<br>कागज़ नई सेवा सीख ले।</h2>
+    <p data-hi="नियम की YAML फ़ाइल प्रकाशित होते ही MCP server उससे पाँच AI tools बना देता है। न कोड, न restart।" data-en="The moment a rule file is published, the MCP server turns it into five AI tools. No code, no restart.">नियम की YAML फ़ाइल प्रकाशित होते ही MCP server उससे पाँच AI tools बना देता है। न कोड, न restart।</p>
+    <a class="cta dark" data-studio href="/gov/console/"><span data-hi="Studio में देखें" data-en="See it in Studio">Studio में देखें</span><svg class="i"><use href="/assets/icons.svg#arrow-up-right"/></svg></a>
+  </div>
+  <div class="forge" aria-hidden="true">
+    <pre><i>id:</i> old_age_pension
+<i>questions:</i>   <b># 6</b>
+<i>required_docs:</i> <b># 3</b>
+<i>checks:</i>      <b># 3</b>
+<i>eligibility:</i> <b># 3</b></pre>
+    <svg class="wires" viewBox="0 0 120 220" preserveAspectRatio="none"><path d="M0 110C60 110 60 22 120 22M0 110C60 110 60 66 120 66M0 110H120M0 110C60 110 60 154 120 154M0 110C60 110 60 198 120 198"/></svg>
+    <ul><li>__questions</li><li>__required_documents</li><li>__eligibility</li><li>__precheck</li><li>__submit</li></ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a class="brand" href="/"><svg class="i"><use href="/assets/icons.svg#logo"/></svg><span data-hi="कागज़" data-en="Kaagaz">कागज़</span></a>
+  <p data-hi="यह हैकाथॉन डेमो है, सरकारी वेबसाइट नहीं। सभी लोग और कागज़ काल्पनिक (SPECIMEN) हैं और सरकारी API नकली हैं। असली कागज़ अपलोड न करें।" data-en="This is a hackathon demo, not a government website. All people and papers are fictional SPECIMENs and the government APIs are mocks. Please do not upload real documents.">यह हैकाथॉन डेमो है, सरकारी वेबसाइट नहीं। सभी लोग और कागज़ काल्पनिक (SPECIMEN) हैं और सरकारी API नकली हैं। असली कागज़ अपलोड न करें।</p>
+</footer>
+<script type="module" src="/assets/landing.js"></script>
+</body>
+</html>

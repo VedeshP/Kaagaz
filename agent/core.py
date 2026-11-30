@@ -67,6 +67,20 @@ def checklist_phrase(documents: list[dict], lang: str = "hi") -> str | None:
         return None
     return ("अब इन कागज़ों की फ़ोटो भेजिए: " if hi else "Now send photos of: ") + ", ".join(missing) + ("।" if hi else ".")
 
+STATUS_ASK = re.compile(r"स्थिति|स्टेटस|कहाँ तक|कहां तक|कहाँ पहुँच|कहां पहुंच|क्या हुआ|\bstatus\b|where is my|kahan tak|kaha tak", re.I)
+APP_ID = re.compile(r"\bUP-[A-Z]{3}-\d{4}-\d{6}\b", re.I)
+# Consent to submit: an explicit "submit it", or a plain yes right after "shall I submit?".
+SUBMIT_ASK = re.compile(r"जमा कर|जमा करो|सबमिट|भेज दीजिए|भेज दो|\bsubmit\b|jama kar", re.I)
+YES = re.compile(r"^\s*(जी|हाँ|हां|ठीक है|बिल्कुल|yes|ok|okay|haan|han|ji|theek hai)(?=[\s,।.!]|$)", re.I)
+NO = re.compile(r"नहीं|नही|मत |रुक|बाद में|\bno\b|\bnot\b|\bdon't\b|\bnahi|\bwait\b|\bruk", re.I)
+SPEC_TTL = 3.0  # seconds
+NOT_SUBMITTED = {"hi": "आपका आवेदन तैयार है, पर अभी जमा नहीं हुआ है। क्या मैं इसे जमा कर दूँ?",
+                 "en": "Your application is ready but not submitted yet. Shall I submit it now?"}
+NO_SUCH_APPLICATION = {"hi": "इस संख्या का कोई आवेदन नहीं मिला। आवेदन संख्या एक बार फिर देखकर बताइए।",
+                       "en": "I could not find an application with that number. Please check it and tell me again."}
+WANTS = re.compile(r"चाहिए|चाहिये|बनवा|आवेदन करना|अप्लाई|chahiye|chahie|banwa|\bapply\b|\bneed\b|\bwant\b", re.I)
+NOT_WANTS = re.compile(r"नहीं|नही|मत |\bnahi|\bnot\b|don't|स्थिति|स्टेटस|\bstatus\b|कहाँ|पहले से|मेरे पास", re.I)
+
 LOCAL_TOOLS = [
     {"name": "set_service",
      "description": "Choose the service the citizen is applying for (an id from list_services). If it needs a "
@@ -225,7 +239,7 @@ def compact(name: str, result: dict) -> dict:
 class Agent:
     def __init__(self, llm: LLM, mcp: MCP) -> None:
         self.llm, self.mcp = llm, mcp
-        self._specs: dict[str, dict] = {}
+        self._specs: dict[str, tuple[float, dict]] = {}  # short-lived: departments republish at any time
 
     # ---------- documents ----------
 
@@ -244,13 +258,13 @@ class Agent:
     # ---------- tool dispatch ----------
 
     async def _spec(self, service_id: str) -> dict:
-        if service_id not in self._specs:
+        if time.monotonic() - self._specs.get(service_id, (-SPEC_TTL, {}))[0] >= SPEC_TTL:
             import httpx
             async with httpx.AsyncClient(base_url=config.GOVAPI_URL, timeout=10) as http:
                 r = await http.get(f"/services/{service_id}")
             r.raise_for_status()
-            self._specs[service_id] = r.json()["spec"]
-        return self._specs[service_id]
+            self._specs[service_id] = (time.monotonic(), r.json()["spec"])
+        return self._specs[service_id][1]
 
     async def make_pdf(self, s: Session) -> dict:
         if not s.service_id:
@@ -314,6 +328,10 @@ class Agent:
                 events.append({"type": "pdf", "url": res["pdf_url"]})
             return res
 
+        # A question about the status is never consent to submit, whatever the model thinks.
+        if name.endswith("__submit") and STATUS_ASK.search(getattr(s, "turn_text", "")):
+            return {"error": "no_consent", "message": "The citizen asked about the status and did not agree to submit. "
+                                                      "Nothing has been submitted yet; ask whether to submit now."}
         # MCP tools, with session-filled arguments.
         service = name.split("__")[0] if "__" in name else None
         if name.endswith("__questions"):
@@ -424,7 +442,79 @@ class Agent:
                 res = await self.dispatch(s, "save_answers", call["args"], events)
                 saved += res.get("saved", [])
                 calls_made.append({"name": "save_answers", "ok": True})
+        # Small models sometimes drop a choice ("farming and labour"). If it answers the question just asked,
+        # take the first option word the citizen said.
+        q = next((q for q in questions if q.get("required", True) and q["key"] not in s.answers), None)
+        if q and q.get("type") == "choice" and last_question == q.get("ask_en" if s.lang == "en" else "ask_hi")                 and not NO.search(text):
+            low = text.casefold()
+            hits = [(low.find(w.casefold()), opt) for w, opt in CHOICE_WORDS.items()
+                    if opt in (q.get("options") or []) and w.casefold() in low]
+            if hits:
+                res = await self.dispatch(s, "save_answers", {"answers": {q["key"]: min(hits)[1]}}, events)
+                saved += res.get("saved", [])
         return saved
+
+    # ---------- turns that need no conversation model ----------
+
+    async def quick_service(self, s: Session, text: str, events: list[dict], calls_made: list[dict]) -> None:
+        """"मुझे आय प्रमाण पत्र बनवाना है" names one published service and asks for it: choose it directly."""
+        if s.service_id or "?" in text or not WANTS.search(text) or NOT_WANTS.search(text):
+            return
+        services = (await self.mcp.call("list_services", {})).get("services", [])
+        low = text.casefold()
+        named = [x["id"] for x in services
+                 if any(n and n.casefold() in low for n in (x.get("name_hi"), x.get("name_en")))]
+        if len(named) == 1:
+            res = await self.dispatch(s, "set_service", {"service_id": named[0]}, events)
+            calls_made.append({"name": "set_service", "ok": bool(res.get("ok"))})
+
+    async def quick_reply(self, s: Session, text: str, uploads: list[dict], chosen: bool, saved: list[str],
+                          events: list[dict], calls_made: list[dict]) -> str | None:
+        """The reply, when it follows from the rules alone: the next question after an answer, or the precheck
+        result after photos. Saves a slow model call; anything that looks like a question still goes to the model."""
+        hi = s.lang != "en"
+
+        async def call(name: str, args: dict | None = None) -> None:
+            res = await self.dispatch(s, name, args or {}, events)
+            calls_made.append({"name": name, "ok": "error" not in res})
+
+        if uploads and not text:
+            docs = [e["document"] for e in events if e["type"] == "document"]
+            if not s.service_id or len(docs) < len(uploads) or any(d.get("doc_type_matches") is False for d in docs):
+                return None
+            await call(f"{s.service_id}__required_documents")
+            if phrase := checklist_phrase(events[-1].get("documents", []), "hi" if hi else "en"):
+                return phrase
+            events.pop()  # nothing missing: no need to show the checklist again
+            await call(f"{s.service_id}__precheck")
+            return await self.outcome_phrase(s, events)
+        app_id = (m.group(0).upper() if (m := APP_ID.search(text)) else (s.application or {}).get("id"))
+        if text and STATUS_ASK.search(text):
+            if app_id:
+                await call("get_application_status", {"application_id": app_id})
+                if st := next((e for e in reversed(events) if e["type"] == "status"), None):
+                    return status_phrase(st["status"], "hi" if hi else "en")
+                return NO_SUCH_APPLICATION["hi" if hi else "en"]
+            if s.stage == "ready":
+                return NOT_SUBMITTED["hi" if hi else "en"]
+            return None
+        asked = next((m["text"] for m in reversed(s.history[:-1]) if m["role"] == "assistant" and m.get("text")), "")
+        ready = s.service_id and not s.application and (s.last_precheck or {}).get("ok")
+        if text and ready and "?" not in text and not NO.search(text) and (
+                SUBMIT_ASK.search(text) or (YES.search(text) and SUBMIT_ASK.search(asked))):
+            await call(f"{s.service_id}__submit")
+            return await self.outcome_phrase(s, events)
+        if text and "?" not in text and s.service_id and s.stage == "collecting_answers" and (chosen or saved):
+            if {"address_line", "village_or_ward"} & set(saved) and s.answers.get("district"):
+                place = ", ".join(str(s.answers[k]) for k in ("address_line", "village_or_ward", "tehsil") if s.answers.get(k))
+                await call("resolve_location", {"text": place, "district": str(s.answers["district"])})
+            phrase = await self.next_step_phrase(s, events)
+            if not phrase and s.documents:  # everything is here: check it again with the new answer
+                events[:] = [e for e in events if e["type"] != "checklist"]
+                await call(f"{s.service_id}__precheck")
+                phrase = await self.outcome_phrase(s, events)
+            return phrase
+        return None
 
     async def outcome_phrase(self, s: Session, events: list[dict]) -> str | None:
         """What to say after a submission or a precheck in this turn, built only from tool results."""
@@ -546,6 +636,7 @@ class Agent:
 
     async def run_turn(self, s: Session, text: str, uploads: list[dict] | None = None) -> dict:
         started = time.time()
+        s.turn_text = text  # not a stored field: only for this turn's consent check
         events: list[dict] = []
         notes: list[str] = []
         for up in uploads or []:
@@ -578,11 +669,28 @@ class Agent:
         reply_text, model = None, ""
         saved_keys: list[str] = []
         captured_for = s.service_id
+        quick = None
+        fast = type(self.llm).__name__ in FORCED_TOOL_PROVIDERS
+        if fast and text:
+            try:
+                await self.quick_service(s, text, events, calls_made)
+            except Exception as e:  # noqa: BLE001 - the model can choose the service
+                log.warning("quick service choice failed: %s", e)
+        chosen, captured_for = s.service_id != captured_for, s.service_id
         if text and s.service_id and s.stage in ("collecting_answers", "collecting_documents"):
             saved_keys = await self.capture_answers(s, text, events, calls_made)
+        if fast:
+            try:
+                quick = await self.quick_reply(s, text, uploads or [], chosen, saved_keys, events, calls_made)
+            except Exception as e:  # noqa: BLE001 - the model takes the turn
+                log.warning("quick reply failed: %s", e)
+        if quick:
+            model, reply_text = "rules", quick
+            tools = []
+            s.history.append({"role": "assistant", "text": quick, "tool_calls": []})
         try:
             async with asyncio.timeout(config.TURN_TIMEOUT):
-                for step in range(config.MAX_TOOL_CALLS + 1):
+                for step in range(0 if quick else config.MAX_TOOL_CALLS + 1):
                     allow_tools = step < config.MAX_TOOL_CALLS
                     reply = await self.llm.complete(system, self._history(s, turn_start), tools if allow_tools else [])
                     model = reply.model
@@ -610,7 +718,7 @@ class Agent:
         if text and s.service_id and s.service_id != captured_for:
             # The service was chosen during this turn: the first message often holds answers too (purpose).
             saved_keys += await self.capture_answers(s, text, events, calls_made)
-        reply_text = speakable(reply_text) if reply_text else None
+        reply_text = quick or (speakable(reply_text) if reply_text else None)
         # Outcomes are spoken from the tools, never from the model (it once invented a fee).
         if outcome := await self.outcome_phrase(s, events):
             reply_text = outcome

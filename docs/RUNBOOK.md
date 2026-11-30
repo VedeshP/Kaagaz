@@ -5,7 +5,7 @@ setup. All commands run from the repo root (`Kaagaz/`).
 
 ## 1. Prerequisites
 - Docker Desktop (or Docker Engine) with Compose v2: `docker compose version`
-- Chrome (browser speech fallback, Phase 6)
+- Chrome
 
 ## 2. Configure keys
 ```powershell
@@ -135,5 +135,9 @@ to the next provider for that call. If every model is unavailable, the agent ans
 document checklist, or the next required question). Location data (`data/lgd/up_lgd.json.gz`) is committed and
 works offline; PIN lookups fall back to it without internet.
 
-## 8. Demo
-_See Phase 8._
+## 8. Demo, limits, deployment
+Demo: [DEMO_RUN_GUIDE.md](../DEMO_RUN_GUIDE.md). Limits: [API_LIMITS.md](API_LIMITS.md), and before an event:
+```powershell
+docker compose --profile tools run --rm tools python scripts/check_limits.py
+```
+Hosting: [DEPLOY.md](DEPLOY.md).

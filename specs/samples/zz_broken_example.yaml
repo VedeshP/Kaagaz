@@ -1,0 +1,27 @@
+# DEMO FILE with deliberate mistakes: the Studio refuses it and shows where each one is.
+id: caste certificate
+name: Caste Certificate (with mistakes)
+name_hi: जाति प्रमाण पत्र
+
+questions:
+  - key: applicant_name
+    type: string
+    ask_hi: आपका पूरा नाम क्या है?
+  - key: category
+    type: dropdown
+    ask_hi: आपकी श्रेणी क्या है?
+
+required_docs:
+  - id: aadhaar
+    name_hi: आधार कार्ड
+    fields: [name, address]
+
+checks:
+  - type: name_match
+    docs: [aadhaar.name]
+    fix_hi: नाम मेल नहीं खाता।
+
+eligibility:
+  - field: age
+    op: "=>"
+    value: 18

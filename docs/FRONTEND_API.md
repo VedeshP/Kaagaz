@@ -144,6 +144,15 @@ Use `stage` to pick the screen (home → conversation → documents → issues �
 
 ---
 
+### 1.8 Live transcription and site helpers
+- `WS /ws/stt?lang=hi|en`: send 16 kHz mono PCM16 binary frames (about 100 ms each); `{"type":"stop"}` to finish.
+  Receive `ready`, `speech_start`, `partial {text}`, `speech_end`, `final {text}`, `done`, or
+  `error {error, fallback:"browser"}`. A partial replaces the previous one; send the `final` text to `/chat`.
+- `GET /live-services`: `{tool_count, services:[{id,name_en,name_hi,version}]}` right now.
+- `GET /specimens`: fictional people and their SPECIMEN images. `GET /app-config`: `{studio_url, voice}`.
+
+---
+
 ## 2. Officer console (govapi :8010)
 
 | Page | Calls |
@@ -155,3 +164,13 @@ Use `stage` to pick the screen (home → conversation → documents → issues �
 | MCP live view (demo) | the MCP server log shows `tools changed: added widow_pension v1` within ~3 s of a publish: `docker compose logs -f mcp` |
 
 Demo moment (UC9): publish `widow_pension` in the console → within ~3 s the agent can serve it.
+
+### 2.1 Studio endpoints
+| Call | What |
+|---|---|
+| `GET /studio/samples` | demo rule files with their text |
+| `POST /studio/reset` `{"applications": false}` | back to the starting services |
+| `GET /studio/live/state` | tools, services and recent events of the MCP server |
+| `GET /studio/live/events?after=<seq>` | SSE: `spec_detected`, `tool_registered`, `tool_removed`, `spec_removed`, `clients_notified`, `tool_called` |
+| `POST /studio/live/call` `{"name", "arguments"}` | run a tool through a real MCP client |
+| `GET` / `POST /studio/session` | is it locked / unlock with `{"key"}` (only when `KAAGAZ_STUDIO_KEY` is set) |

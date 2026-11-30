@@ -1,4 +1,4 @@
-# Citizen web app
-
-Put the built app here (`index.html` + assets). The agent container serves this folder at
-http://127.0.0.1:8012/ (bind-mounted, so edits show without a rebuild). API contract: `docs/FRONTEND_API.md`.
+# Citizen site
+- `index.html`, `assets/`: landing page. `app/`: voice assistant.
+- Plain HTML/CSS/ES modules, no build. Served at the agent's `/` (edit and reload). API: `docs/FRONTEND_API.md`.
+- Font: Anek Devanagari (SIL OFL). Icons: Lucide (ISC).

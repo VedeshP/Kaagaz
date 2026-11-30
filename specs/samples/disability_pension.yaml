@@ -1,0 +1,80 @@
+# DEMO FILE: upload it in the Studio and watch the MCP server grow five new tools.
+# Values follow the published UP scheme but have not been re-verified: check before real use.
+id: disability_pension
+name: Disability Pension
+name_hi: दिव्यांग पेंशन
+state: UP
+authority: District Divyangjan Empowerment Officer
+authority_hi: ज़िला दिव्यांगजन सशक्तीकरण अधिकारी
+department: Divyangjan Empowerment Department, Uttar Pradesh
+version: 1
+verified: false
+description: Maintenance grant for residents of Uttar Pradesh with at least 40% disability.
+source_urls: [https://sspy-up.gov.in/]
+prerequisites: [income_certificate]
+
+questions:
+  - key: applicant_name
+    type: string
+    ask_en: What is your full name, as written on your Aadhaar card?
+    ask_hi: आपका पूरा नाम क्या है? जैसा आधार कार्ड पर लिखा है।
+  - key: age
+    type: integer
+    ask_en: How old are you?
+    ask_hi: आपकी उम्र कितने साल है?
+  - key: disability_percent
+    type: integer
+    ask_en: What disability percentage is written on your certificate?
+    ask_hi: दिव्यांगता प्रमाण पत्र पर कितना प्रतिशत लिखा है?
+  - key: other_pension
+    type: boolean
+    ask_en: Do you already get any other pension?
+    ask_hi: क्या आपको पहले से कोई और पेंशन मिलती है?
+
+required_docs:
+  - id: aadhaar
+    name_en: Aadhaar card
+    name_hi: आधार कार्ड
+    fields: [name, name_hi, dob, address, id_number]
+  - id: disability_certificate
+    name_en: Disability certificate
+    name_hi: दिव्यांगता प्रमाण पत्र
+    verify_via: dpicr
+    fields: [name, disability_type, disability_percent, issue_date]
+  - id: bank_passbook
+    name_en: Bank passbook, first page
+    name_hi: बैंक पासबुक का पहला पन्ना
+    fields: [account_holder, account_number, ifsc]
+
+checks:
+  - type: name_match
+    docs: [aadhaar.name, disability_certificate.name]
+    threshold: 85
+    severity: error
+    allow_initials: true
+    fix_en: The name on the disability certificate is different from Aadhaar.
+    fix_hi: दिव्यांगता प्रमाण पत्र पर नाम आधार से अलग है।
+  - type: value_range
+    field: answers.disability_percent
+    compare_to: disability_certificate.disability_percent
+    tolerance_pct: 0
+    severity: warning
+    fix_en: The percentage you told me is different from the certificate.
+    fix_hi: आपका बताया प्रतिशत प्रमाण पत्र से अलग है।
+
+eligibility:
+  - field: age
+    op: ">="
+    value: 18
+    message_en: You must be at least 18 years old.
+    message_hi: उम्र कम से कम 18 साल होनी चाहिए।
+  - field: disability_percent
+    op: ">="
+    value: 40
+    message_en: The disability must be at least 40%.
+    message_hi: दिव्यांगता कम से कम 40 प्रतिशत होनी चाहिए।
+
+form_fields:
+  - {key: applicant_name, label_en: Applicant name, label_hi: आवेदक का नाम, source: doc:aadhaar.name}
+  - {key: disability_percent, label_en: Disability %, label_hi: दिव्यांगता %, source: doc:disability_certificate.disability_percent}
+  - {key: bank_account, label_en: Bank account, label_hi: बैंक खाता, source: doc:bank_passbook.account_number}

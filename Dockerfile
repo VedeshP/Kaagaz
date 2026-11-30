@@ -28,5 +28,6 @@ RUN python -c "from PIL import features; assert features.check('raqm'), 'libraqm
 RUN useradd --create-home --uid 1000 kaagaz && chown -R kaagaz /app
 USER kaagaz
 
-EXPOSE 8010 8011 8012
-CMD ["python", "-m", "uvicorn", "govapi.main:app", "--host", "0.0.0.0", "--port", "8010"]
+EXPOSE 8080 8010 8011 8012
+# Default: everything in one process (hosting). docker-compose.yml sets a command per service instead.
+CMD ["python", "serve.py"]

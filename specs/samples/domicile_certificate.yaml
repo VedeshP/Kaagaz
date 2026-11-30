@@ -1,0 +1,81 @@
+# DEMO FILE: upload it in the Studio and watch the MCP server grow five new tools.
+# Fee and time limit are left out on purpose: they have not been verified, so Kaagaz will not state them.
+id: domicile_certificate
+name: Domicile Certificate
+name_hi: निवास प्रमाण पत्र
+state: UP
+authority: Tehsildar
+authority_hi: तहसीलदार
+department: Revenue Department, Uttar Pradesh
+version: 1
+verified: false
+description: Certificate that the holder is a permanent resident of Uttar Pradesh.
+source_urls: [https://edistrict.up.gov.in/]
+issues_certificate: dmcer
+
+questions:
+  - key: applicant_name
+    type: string
+    ask_en: What is your full name, as written on your Aadhaar card?
+    ask_hi: आपका पूरा नाम क्या है? जैसा आधार कार्ड पर लिखा है।
+  - key: father_or_husband_name
+    type: string
+    ask_en: What is your father's or husband's name?
+    ask_hi: पिता या पति का नाम क्या है?
+  - key: address_line
+    type: string
+    ask_en: What is your full address?
+    ask_hi: आपका पूरा पता क्या है?
+  - key: years_in_up
+    type: integer
+    ask_en: For how many years have you lived in Uttar Pradesh?
+    ask_hi: आप उत्तर प्रदेश में कितने साल से रह रहे हैं?
+  - key: mobile
+    type: string
+    ask_en: Which mobile number should the updates go to?
+    ask_hi: जानकारी किस मोबाइल नंबर पर भेजें?
+
+required_docs:
+  - id: aadhaar
+    name_en: Aadhaar card
+    name_hi: आधार कार्ड
+    fields: [name, name_hi, dob, address, state, pin, id_number]
+  - id: ration_card
+    name_en: Ration card
+    name_hi: राशन कार्ड
+    fields: [card_number, head_name, head_name_hi, members, address]
+
+checks:
+  - type: name_match
+    docs: [answers.applicant_name, aadhaar.name]
+    threshold: 90
+    severity: error
+    fix_en: The name you told me is different from your Aadhaar card.
+    fix_hi: आपका बताया नाम आधार कार्ड से अलग है।
+  - type: name_match
+    docs: [aadhaar.name, ration_card.head_name]
+    threshold: 85
+    severity: error
+    allow_initials: true
+    match_any_member: true
+    fix_en: The name on the ration card is different from Aadhaar. Attach an affidavit or get it corrected.
+    fix_hi: राशन कार्ड पर नाम आधार से अलग है। शपथ पत्र लगाइए या नाम ठीक करवाइए।
+  - type: address_match
+    docs: [aadhaar.address, ration_card.address]
+    threshold: 75
+    severity: error
+    fix_en: The two addresses are different. Update the older paper before applying.
+    fix_hi: दोनों कागज़ों पर पता अलग है। आवेदन से पहले पुराना कागज़ ठीक करवाइए।
+
+eligibility:
+  - field: aadhaar.state
+    op: in
+    value: [Uttar Pradesh, उत्तर प्रदेश, UP]
+    message_en: You must be a resident of Uttar Pradesh.
+    message_hi: आपको उत्तर प्रदेश का निवासी होना चाहिए।
+
+form_fields:
+  - {key: applicant_name, label_en: Applicant name, label_hi: आवेदक का नाम, source: doc:aadhaar.name}
+  - {key: father_or_husband_name, label_en: Father / husband, label_hi: पिता / पति, source: answer}
+  - {key: address, label_en: Address, label_hi: पता, source: doc:aadhaar.address}
+  - {key: mobile, label_en: Mobile, label_hi: मोबाइल, source: answer}

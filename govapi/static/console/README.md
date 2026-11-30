@@ -1,4 +1,3 @@
-# Officer console
-
-Put the built console here (`index.html` + assets). govapi serves it at http://127.0.0.1:8010/console/
-(bind-mounted, so edits show without a rebuild). API contract: `docs/FRONTEND_API.md` section 2.
+# Kaagaz Studio
+- `studio.js` (files, publish, live MCP, inspector), `canvas.js` (flow), `pages.js` (applications, insights), `util.js`.
+- No build step. Vendored: Monaco editor 0.52.2 (MIT, trimmed to YAML), `yaml` (ISC), Anek and JetBrains Mono (OFL), Lucide (ISC).

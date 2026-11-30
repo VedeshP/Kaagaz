@@ -24,12 +24,16 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 | 5 Agent | UC1, UC2, UC4, UC8, UC9, UC10 live with a real LLM (Groq free tier, in Docker) | ✅ |
 | 5 Agent | Conversation quality on a stronger model (free-tier Gemini key) | ⬜ |
 | 6 Voice + web | `/stt`, `/tts`, `/voice`, TTS cache, demo audio pre-rendered, fallbacks | ✅ |
-| 6 Voice + web | Citizen web app (see `docs/FRONTEND_API.md`) | ⬜ |
-| 7 Console | Services, rule editor, publish, applications, insights | ⬜ |
+| 6 Voice + web | Citizen site and voice assistant (`web/`) | ✅ |
+| 7 Console | Studio: code + flow editor, publish, live MCP, applications, insights | ✅ |
 | 8 Demo | Audio precache + extraction cache, one-command run (Docker) | ✅ |
-| 8 Demo | Offline test, README screenshots, video, deck | ⬜ |
+| 8 Demo | README with screenshots, demo run guide, technical docs, API limits | ✅ |
+| 8 Demo | Offline test, video, deck, Render deploy | ⬜ |
 
 ## Known issues
+- Sample rule files in `specs/samples/` are demo data: values are not verified against official sources.
+- Frontend checked in Chromium only (desktop and phone sizes); Safari/Firefox and a real phone microphone not tried yet.
+- Open-ended questions still use the LLM and can take 10-15 s on the Groq free tier.
 - Groq free tier (8K tokens/min per model): some turns take 10-20 s or fall back to tool-built replies. A free-tier
   Gemini key (project without billing) should make turns 2-5 s and the wording better.
 - The microphone needs https on a phone (localhost is fine on the laptop): use an https tunnel for a phone demo.
@@ -46,4 +50,12 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started · ✂️ cut
 - ⚠️ Rule facts still to verify on official portals: income-certificate fee/SLA, widow-pension income limit.
 
 ## Next up
-- Citizen web app (Phase 6) and officer console (Phase 7): frontend only; contract in `docs/FRONTEND_API.md`.
+- Commit and push, deploy to Render, try a real microphone on laptop and phone, record the video.
+
+## Frontend and deployment (2026-11-30)
+| Part | Status |
+|---|---|
+| Landing page, voice assistant, Studio | ✅ built and checked in the browser |
+| Live Hindi transcription (real Sarvam realtime) | ✅ first words about 0.5 s after speech starts |
+| Upload -> live MCP tools demo, repeatable | ✅ |
+| Single container at Render's limits | ✅ measured locally; not yet deployed to Render |

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaagaz Studio</title>
+<meta name="theme-color" content="#111213">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <a class="brand" id="app-link" href="/"><svg class="i"><use href="icons.svg#logo"/></svg><b>Kaagaz</b> Studio</a>
+    <button id="open-file" class="crumb" title="Open a service"><span id="crumb">No file open</span><svg class="i"><use href="icons.svg#chevron-down"/></svg></button>
+    <div class="seg" role="group" aria-label="View">
+      <button data-view="code"><svg class="i"><use href="icons.svg#code"/></svg>Code</button>
+      <button data-view="split"><svg class="i"><use href="icons.svg#columns-2"/></svg>Split</button>
+      <button data-view="flow"><svg class="i"><use href="icons.svg#workflow"/></svg>Flow</button>
+    </div>
+    <div class="actions">
+      <span id="file-state"></span>
+      <button id="withdraw" class="btn" hidden>Withdraw</button>
+      <button id="save" class="btn" hidden>Save draft</button>
+      <button id="publish" class="btn go" disabled><svg class="i"><use href="icons.svg#rocket"/></svg><span>Publish</span></button>
+    </div>
+  </header>
+
+  <nav id="rail" aria-label="Panels">
+    <button data-panel="files" title="Explorer" aria-label="Explorer"><svg class="i"><use href="icons.svg#files"/></svg></button>
+    <button data-panel="tools" title="MCP tools" aria-label="MCP tools"><svg class="i"><use href="icons.svg#plug"/></svg></button>
+    <button data-panel="demo" title="Demo" aria-label="Demo"><svg class="i"><use href="icons.svg#zap"/></svg></button>
+    <button data-page="apps" title="Applications" aria-label="Applications"><svg class="i"><use href="icons.svg#inbox"/></svg></button>
+    <button data-page="insights" title="Insights" aria-label="Insights"><svg class="i"><use href="icons.svg#chart-column"/></svg></button>
+  </nav>
+
+  <aside id="side"></aside>
+
+  <section id="center">
+    <div id="tabs" role="tablist"></div>
+    <div id="work">
+      <div id="editor"></div>
+      <div id="split-grip" role="separator" aria-orientation="vertical"></div>
+      <div id="canvas" tabindex="0" aria-label="Flow of the open rule file">
+        <div class="cv-tools"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-fit" title="Fit" aria-label="Fit to screen"><svg class="i"><use href="icons.svg#maximize"/></svg></button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+        <div id="world"><svg id="edges"></svg></div>
+        <div id="timer" hidden></div>
+      </div>
+      <div id="page" hidden></div>
+      <div id="welcome">
+        <h1>Drop a rule file here.<br>Get five AI tools.</h1>
+        <p>The MCP server reads the file and registers its tools while it runs. Open a service on the left, or pick a sample.</p>
+        <div class="w-row"><button class="btn go" id="w-upload"><svg class="i"><use href="icons.svg#upload"/></svg>Upload a file</button><button class="btn" id="w-demo">See the samples</button></div>
+      </div>
+    </div>
+    <div id="dock">
+      <div class="dock-tabs"><button data-dock="log">MCP live</button><button data-dock="problems">Problems <span id="n-problems"></span></button><button data-dock="history">Versions</button><span id="dock-note"></span></div>
+      <div id="dock-body"></div>
+    </div>
+  </section>
+
+  <aside id="inspect"></aside>
+
+  <footer id="status"><span id="conn"><i></i><span>Connecting</span></span><span id="st-tools"></span><span id="st-svcs"></span><span class="grow"></span><span id="st-valid"></span><span>YAML</span></footer>
+</div>
+<div id="drop" hidden><div>Drop the rule file to publish it</div></div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".yaml,.yml,.json" multiple hidden>
+<script src="vendor/monaco/vs/loader.js"></script>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

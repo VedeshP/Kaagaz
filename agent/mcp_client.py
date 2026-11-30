@@ -6,6 +6,9 @@ import json
 from typing import Any
 
 from fastmcp import Client
+from fastmcp.client.transports import StreamableHttpTransport
+
+from common import access
 
 from . import config
 
@@ -17,15 +20,18 @@ class MCP:
     def __init__(self, url: str | None = None) -> None:
         self.url = url or config.MCP_URL
 
+    def _client(self) -> Client:
+        return Client(StreamableHttpTransport(self.url, headers=access.headers()))
+
     async def list_tools(self) -> list[dict]:
         """Fresh list every turn: the server adds/removes service tools at runtime."""
-        async with Client(self.url) as client:
+        async with self._client() as client:
             tools = await client.list_tools()
         return [{"name": t.name, "description": t.description or "", "input_schema": t.input_schema or {}}
                 for t in tools if not t.name.startswith(HIDDEN_PREFIXES)]
 
     async def call(self, name: str, args: dict) -> dict:
-        async with Client(self.url) as client:
+        async with self._client() as client:
             result = await client.call_tool(name, args, raise_on_error=False)
         if result.structured_content is not None:
             data: Any = result.structured_content

@@ -1,0 +1,101 @@
+# DEMO FILE: upload it in the Studio and watch the MCP server grow five new tools.
+# Values follow the published UP scheme but have not been re-verified: check before real use.
+id: old_age_pension
+name: Old Age Pension
+name_hi: वृद्धावस्था पेंशन
+state: UP
+authority: District Social Welfare Officer
+authority_hi: ज़िला समाज कल्याण अधिकारी
+department: Social Welfare Department, Uttar Pradesh
+version: 1
+verified: false
+description: Monthly pension for poor residents of Uttar Pradesh aged 60 and above.
+source_urls: [https://sspy-up.gov.in/]
+prerequisites: [income_certificate]
+
+questions:
+  - key: applicant_name
+    type: string
+    ask_en: What is your full name, as written on your Aadhaar card?
+    ask_hi: आपका पूरा नाम क्या है? जैसा आधार कार्ड पर लिखा है।
+  - key: age
+    type: integer
+    ask_en: How old are you?
+    ask_hi: आपकी उम्र कितने साल है?
+  - key: area_type
+    type: choice
+    options: [rural, urban]
+    ask_en: Do you live in a village or in a town?
+    ask_hi: आप गाँव में रहते हैं या शहर में?
+  - key: annual_income
+    type: number
+    ask_en: How much does the family earn in a whole year, in rupees?
+    ask_hi: पूरे परिवार की साल भर की कमाई कितने रुपये है?
+  - key: other_pension
+    type: boolean
+    ask_en: Do you already get any other pension?
+    ask_hi: क्या आपको पहले से कोई और पेंशन मिलती है?
+  - key: mobile
+    type: string
+    ask_en: Which mobile number should the updates go to?
+    ask_hi: जानकारी किस मोबाइल नंबर पर भेजें?
+
+required_docs:
+  - id: aadhaar
+    name_en: Aadhaar card
+    name_hi: आधार कार्ड
+    fields: [name, name_hi, dob, address, id_number]
+  - id: income_certificate
+    name_en: Income certificate
+    name_hi: आय प्रमाण पत्र
+    verify_via: incer
+    fields: [name, certificate_number, annual_income, issue_date]
+  - id: bank_passbook
+    name_en: Bank passbook, first page
+    name_hi: बैंक पासबुक का पहला पन्ना
+    fields: [account_holder, account_number, ifsc]
+
+checks:
+  - type: field_present
+    fields: [income_certificate.certificate_number]
+    severity: error
+    blocks_on_prerequisite: income_certificate
+    fix_en: You need an income certificate first. I can apply for it right now with the same papers.
+    fix_hi: पहले आय प्रमाण पत्र ज़रूरी है। चलिए, इन्हीं कागज़ों से अभी उसका आवेदन कर देते हैं।
+  - type: name_match
+    docs: [answers.applicant_name, aadhaar.name]
+    threshold: 90
+    severity: error
+    fix_en: The name you told me is different from your Aadhaar card. Use the Aadhaar spelling.
+    fix_hi: आपका बताया नाम आधार से अलग है। आवेदन में आधार वाला नाम ही लिखें।
+  - type: name_match
+    docs: [aadhaar.name, bank_passbook.account_holder]
+    threshold: 85
+    severity: error
+    allow_initials: true
+    fix_en: The bank account must be in your own name, spelled as on Aadhaar.
+    fix_hi: बैंक खाता आपके अपने नाम पर, आधार जैसी स्पेलिंग में होना चाहिए।
+
+eligibility:
+  - field: age
+    op: ">="
+    value: 60
+    message_en: You must be at least 60 years old.
+    message_hi: इस पेंशन के लिए उम्र कम से कम 60 साल होनी चाहिए।
+  - field: annual_income
+    op: "<="
+    value: 56460
+    message_en: The family income is above the limit for this pension.
+    message_hi: परिवार की कमाई इस पेंशन की सीमा से ज़्यादा है।
+  - field: other_pension
+    op: "=="
+    value: false
+    message_en: You cannot get this together with another pension.
+    message_hi: किसी दूसरी पेंशन के साथ यह पेंशन नहीं मिलती।
+
+form_fields:
+  - {key: applicant_name, label_en: Applicant name, label_hi: आवेदक का नाम, source: doc:aadhaar.name}
+  - {key: age, label_en: Age, label_hi: आयु, source: answer}
+  - {key: address, label_en: Address, label_hi: पता, source: doc:aadhaar.address}
+  - {key: bank_account, label_en: Bank account, label_hi: बैंक खाता, source: doc:bank_passbook.account_number}
+  - {key: mobile, label_en: Mobile, label_hi: मोबाइल, source: answer}
